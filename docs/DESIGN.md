@@ -512,7 +512,7 @@ Measured with opt-in analytics in a later version:
 |---|---|
 | **v1.0 (this build)** | Everything above on iOS and Android: kana → N1 content, micro-blocks with resume, sound/silent, FSRS, adaptive difficulty, placement, 漢字陷阱, 五十音表, dark mode |
 | v1.1 | 🎧 **耳朵模式 (hands-free audio)**: word → pause → meaning → example, with lock-screen controls and background audio for walking/driving · commute-time reminders (expo-notifications) · Home Screen & Lock Screen widgets on iOS, home-screen widgets on Android (今日一字, streak) · predictive back on Android · 音讀規則 module (Chinese → on'yomi correspondences, e.g. -ng → ウ/イ, 入聲 -k → ク/キ, especially helpful for Taiwanese/Cantonese speakers) · sentence-ordering exercise (並べ替え) |
-| v1.2 | Full N3–N1 vocabulary and kanji via the content pipeline · recorded or neural audio for N3+ listening (also removes the dependence on installed voices) · reading passages (読解) · pitch-accent display |
+| v1.2 | Full N3–N1 vocabulary and kanji via the content pipeline · recorded or neural audio for N3+ listening (also removes the dependence on installed voices) · reading passages (読解) · level-graded daily news ([feasibility](NEWS_FEASIBILITY.md)) · pitch-accent display |
 | v2 | Speaking practice with speech recognition · accounts and cross-device sync (iPhone ↔ Android) · shareable decks · optional subscription for N3–N1 |
 
 ## 12. Risks and open questions
