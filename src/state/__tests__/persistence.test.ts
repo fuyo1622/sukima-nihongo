@@ -125,11 +125,23 @@ describe('backup and restore', () => {
 
   it('fills in settings added after the backup was made', () => {
     const backup = JSON.parse(JSON.stringify(createBackup(NOW)));
-    delete backup.settings.autoAdvance;
+    delete backup.settings.autoNext;
     delete backup.settings.focus.kanji;
     const parsed = parseBackup(JSON.stringify(backup));
     if ('error' in parsed) throw new Error(parsed.error);
-    expect(parsed.backup.settings.autoAdvance).toBe(DEFAULT_SETTINGS.autoAdvance);
+    expect(parsed.backup.settings.autoNext).toBe(false);
+    expect(parsed.backup.settings.focus.kanji).toBe(true);
+  });
+
+  it('turns off the old auto-advance that was on by default', () => {
+    const old = { ...DEFAULT_SETTINGS, onboarded: true, autoAdvance: true } as Record<string, unknown>;
+    delete old.autoNext;
+    const backup = JSON.parse(JSON.stringify(createBackup(NOW)));
+    backup.settings = old;
+    const parsed = parseBackup(JSON.stringify(backup));
+    if ('error' in parsed) throw new Error(parsed.error);
+    expect(parsed.backup.settings.autoNext).toBe(false);
+    expect(parsed.backup.settings).not.toHaveProperty('autoAdvance');
     expect(parsed.backup.settings.focus.kanji).toBe(true);
   });
 });

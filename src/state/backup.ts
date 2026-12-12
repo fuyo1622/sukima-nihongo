@@ -7,7 +7,7 @@ import { dayKey, emptyProgress, type ProgressData } from '@/engine/progress';
 
 import { useProgress } from './progress';
 import { useSession } from './session';
-import { DEFAULT_SETTINGS, useSettings, type Settings } from './settings';
+import { useSettings, withDefaults, type Settings } from './settings';
 
 const APP = 'sukima-nihongo';
 /** Bump when the file layout changes; files in older formats must keep restoring. */
@@ -57,7 +57,7 @@ export function parseBackup(text: string): { backup: Backup } | { error: string 
       app: APP,
       format: data.format,
       createdAt: typeof data.createdAt === 'number' ? data.createdAt : 0,
-      settings: { ...DEFAULT_SETTINGS, ...saved, focus: { ...DEFAULT_SETTINGS.focus, ...saved.focus } },
+      settings: withDefaults(saved),
       progress: { ...emptyProgress(), ...(p as unknown as ProgressData) },
     },
   };

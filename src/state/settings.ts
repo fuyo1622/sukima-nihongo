@@ -21,8 +21,11 @@ export interface Settings {
   manualLevel: Level;
   focus: Focus;
   haptics: boolean;
-  /** Move on automatically after a correct answer. */
-  autoAdvance: boolean;
+  /**
+   * Move on automatically after a correct answer. Off by default: every answer waits for 繼續.
+   * (Replaces the old `autoAdvance`, which was on by default, so earlier installs start off too.)
+   */
+  autoNext: boolean;
   /** When the learner last saved a backup file (備份學習紀錄). */
   lastBackupAt: number | null;
   /** Web app: the build that last ran, to say after an update that progress was kept. */
@@ -41,12 +44,18 @@ export const DEFAULT_SETTINGS: Settings = {
   manualLevel: 'N5',
   focus: { vocab: true, kanji: true, grammar: true },
   haptics: true,
-  autoAdvance: true,
+  autoNext: false,
   lastBackupAt: null,
   lastBuild: null,
 };
 
 const KEY = 'settings:v1';
+
+/** Saved (or backed-up) settings over the defaults, dropping keys this version no longer uses. */
+export function withDefaults(saved: Partial<Settings> & { autoAdvance?: unknown }): Settings {
+  const { autoAdvance: _dropped, ...rest } = saved;
+  return { ...DEFAULT_SETTINGS, ...rest, focus: { ...DEFAULT_SETTINGS.focus, ...rest.focus } };
+}
 
 interface SettingsStore {
   settings: Settings;
@@ -59,7 +68,7 @@ export const useSettings = create<SettingsStore>()((set, get) => ({
   hydrate: async () => {
     const saved = await loadJSON<Partial<Settings>>(KEY);
     if (saved) {
-      set({ settings: { ...DEFAULT_SETTINGS, ...saved, focus: { ...DEFAULT_SETTINGS.focus, ...saved.focus } } });
+      set({ settings: withDefaults(saved) });
     }
   },
   update: (patch) => {

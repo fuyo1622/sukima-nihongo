@@ -39,7 +39,7 @@ Contents: [1 Users](#1-users-and-contexts) · [2 Principles](#2-design-principle
 |---|---|---|
 | Standing on the MRT/bus | One hand; interrupted at every stop (every 2–3 min); may have no earphones | 1–5 min blocks; auto-save after every answer; answers in the thumb zone; **silent mode** |
 | Earphones in | Can listen, but the phone's ring/silent switch is often on | **Sound mode** plays even in silent mode (explicit in-app choice) and mixes with the user's music |
-| Eating | One hand, divided attention | Taps only (no typing), large targets, auto-advance on correct answers |
+| Eating | One hand, divided attention | Taps only (no typing), large targets, optional auto-advance on correct answers |
 | Underground, no signal | Offline | All content bundled; on-device text-to-speech |
 | Night commute | Dark carriage | Full dark mode |
 | Short, unpredictable gaps | Unknown time budget | Choose 1 / 3 / 5 minutes on the home screen, one tap to start or resume |
@@ -300,7 +300,8 @@ progress one item at a time, and nothing is skipped.
 * **Onboarding** asks for a starting point (完全沒學過 / 會五十音 / N4 … N1 / 不確定). A stated level sets
   θ one window above the level's start, so its easiest items come first.
 * **Placement test (程度測驗)**: 14 questions, a staircase starting at θ = 300 with step sizes
-  150 → 35. It drops to kana questions below θ = 150, needs no sound, and includes a 「不知道」 option.
+  150 → 35. It drops to kana questions below θ = 150, needs no sound, and includes a 「不知道」 option. After each answer the right one is marked and
+  the test waits for 下一題.
 * The **current level** (e.g. 「程度 N4（自動）」) is the average θ of vocabulary, kanji and grammar, or
   入門 while the learner is still on kana.
 
@@ -349,7 +350,7 @@ test it leaves the test; in onboarding it goes to the previous page; elsewhere i
 │ └──────────────────────────────┘ │
 │ ┌ ✓ 答對了！ 学生 がくせい 學生 ┐ │  ← answer card
 ├──────────────────────────────────┤
-│           繼  續  →              │  ← pinned footer; auto-advances when correct
+│           繼  續  →              │  ← pinned footer; tap to move on
 └──────────────────────────────────┘
 ```
 
@@ -359,8 +360,9 @@ test it leaves the test; in onboarding it goes to the previous page; elsewhere i
 * Minimum target height 56 pt (options 56–72 pt); generous spacing between options.
 * One question per screen and no scrolling in the common case.
 * Feedback you can feel: success/error haptics, plus colour **and** an icon (never colour alone).
-* Correct answers auto-advance once the answer card has been shown for 2 s and the spoken answer (with sound)
-  has finished plus 0.7 s, so a sentence is never cut off; wrong answers wait for 繼續, which also skips the wait.
+* Every answer waits for 繼續, so the answer card can be read at the learner's pace. 我的 → 答對自動下一題
+  (off by default) makes correct answers move on by themselves once the card has been shown for 2 s and the
+  spoken answer (with sound) has finished plus 0.7 s; wrong answers always wait.
 
 ### 7.4 Visual design
 

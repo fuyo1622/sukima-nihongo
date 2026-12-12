@@ -50,9 +50,9 @@ export function QuestionStep({ step, item }: { step: Step; item: Item }) {
     const correct = answerCurrent(choice, Date.now() - shownAt.current);
     if (settings.haptics) (correct ? hapticCorrect : hapticWrong)();
     const speech = settings.sound && settings.autoPlay ? speak(answerSpeech(step, item), settings.speechRate) : undefined;
-    // Correct answers move on by themselves once the answer has been heard, or has had time to be
-    // read; mistakes wait for 繼續 so the answer card can be studied.
-    if (correct && settings.autoAdvance) {
+    // Every answer waits for 繼續 unless 答對自動下一題 is on (off by default); then a correct answer
+    // moves on by itself once it has been heard, or has had time to be read. Mistakes always wait.
+    if (correct && settings.autoNext) {
       const run = ++advanceRun.current;
       void readyToAdvance(speech).then(() => {
         if (run === advanceRun.current) nextStep();

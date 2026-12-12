@@ -142,7 +142,7 @@ export default function MeScreen() {
       <Section title="顯示與操作">
         <SwitchRow label="假名標音" detail="在漢字上方顯示讀音" value={settings.furigana} onValueChange={(furigana) => update({ furigana })} />
         <Divider />
-        <SwitchRow label="答對自動下一題" detail="單手操作更省力" value={settings.autoAdvance} onValueChange={(autoAdvance) => update({ autoAdvance })} />
+        <SwitchRow label="答對自動下一題" detail="單手操作更省力" value={settings.autoNext} onValueChange={(autoNext) => update({ autoNext })} />
         <Divider />
         <SwitchRow label="震動回饋" value={settings.haptics} onValueChange={(haptics) => update({ haptics })} />
       </Section>

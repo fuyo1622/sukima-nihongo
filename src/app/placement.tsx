@@ -1,5 +1,5 @@
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { BackHandler, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { getItem } from '@/content';
@@ -30,27 +30,21 @@ export default function PlacementScreen() {
   const [state, setState] = useState<PlacementState>(startPlacement);
   const [step, setStep] = useState(() => placementQuestion(startPlacement(), Math.random));
   const [chosen, setChosen] = useState<number | null | undefined>(undefined);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const item = step ? getItem(step.itemId) : undefined;
   const question = !placementFinished(state) && step && item ? { step, item } : null;
 
-  useEffect(
-    () => () => {
-      if (timer.current) clearTimeout(timer.current);
-    },
-    [],
-  );
-
+  // The answer stays marked until the learner taps 下一題, right or wrong.
   const choose = (choice: number | null) => {
     if (!step || chosen !== undefined) return;
     setChosen(choice);
-    const next = answerPlacement(state, step.itemId, choice !== null && choice === step.answer);
-    // A pause so the learner sees which answer was right, then the next question.
-    timer.current = setTimeout(() => {
-      setState(next);
-      setStep(placementFinished(next) ? null : placementQuestion(next, Math.random));
-      setChosen(undefined);
-    }, 1200);
+  };
+
+  const goNext = () => {
+    if (!step || chosen === undefined) return;
+    const next = answerPlacement(state, step.itemId, chosen !== null && chosen === step.answer);
+    setState(next);
+    setStep(placementFinished(next) ? null : placementQuestion(next, Math.random));
+    setChosen(undefined);
   };
 
   const close = useCallback(() => {
@@ -123,14 +117,11 @@ export default function PlacementScreen() {
               <OptionList step={question.step} chosen={chosen} revealed={chosen !== undefined} onChoose={choose} />
             </ScrollView>
             <Footer>
-              <Button
-                variant="ghost"
-                size="md"
-                label="不知道，跳過"
-                disabled={chosen !== undefined}
-                onPress={() => choose(null)}
-                style={{ flex: 1 }}
-              />
+              {chosen !== undefined ? (
+                <Button label="下一題" iconRight="next" onPress={goNext} style={{ flex: 1 }} />
+              ) : (
+                <Button variant="ghost" size="md" label="不知道，跳過" onPress={() => choose(null)} style={{ flex: 1 }} />
+              )}
             </Footer>
           </>
         )}
