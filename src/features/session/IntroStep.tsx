@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet } from 'react-native';
 
-import { speak } from '@/audio/speech';
+import { speak, stopSpeaking } from '@/audio/speech';
 import type { Item } from '@/content/types';
 import { speechFor } from '@/engine/exercises';
 import { ItemIntro } from '@/features/quiz/ItemViews';
@@ -20,6 +20,9 @@ export function IntroStep({ item }: { item: Item }) {
   useEffect(() => {
     if (sound && autoPlay) void speak(speechFor(item), speechRate);
   }, [item, sound, autoPlay, speechRate]);
+
+  // Don't keep reading this card over the next step.
+  useEffect(() => stopSpeaking, []);
 
   return (
     <>

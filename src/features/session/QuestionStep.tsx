@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { AppState, ScrollView, StyleSheet, View } from 'react-native';
 
-import { speak } from '@/audio/speech';
+import { speak, stopSpeaking } from '@/audio/speech';
 import type { Item } from '@/content/types';
 import { playableKind, type Step } from '@/engine/exercises';
 import { ItemSummary } from '@/features/quiz/ItemViews';
@@ -42,6 +42,8 @@ export function QuestionStep({ step, item }: { step: Step; item: Item }) {
     return () => {
       sub.remove();
       run.current++;
+      // The spoken answer belongs to this question: cut it off when the next step appears.
+      stopSpeaking();
     };
   }, []);
 
