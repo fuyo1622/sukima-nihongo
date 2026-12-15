@@ -250,13 +250,30 @@ export function Divider() {
 }
 
 /** Daily goal as dots: ●●○ */
+/** Dots per row: a daily goal of 10 becomes two rows of 5 so it fits a third-width stat tile. */
+export const DOTS_PER_ROW = 5;
+
+/** Splits `total` dots into rows of at most DOTS_PER_ROW, as even as possible (7 → 4 + 3). */
+export function dotRows(total: number): number[] {
+  const rows = Math.max(1, Math.ceil(total / DOTS_PER_ROW));
+  return Array.from({ length: rows }, (_, r) => Math.floor(total / rows) + (r < total % rows ? 1 : 0));
+}
+
 export function Dots({ value, total }: { value: number; total: number }) {
   const c = useColors();
+  const rows = dotRows(total);
   return (
     <View style={styles.dots} accessibilityLabel={`${value} / ${total}`}>
-      {Array.from({ length: total }, (_, i) => (
-        <View key={i} style={[styles.dot, { backgroundColor: i < value ? c.accent : c.surfaceAlt }]} />
-      ))}
+      {rows.map((count, r) => {
+        const first = rows.slice(0, r).reduce((a, b) => a + b, 0);
+        return (
+          <View key={r} style={styles.dotRow}>
+            {Array.from({ length: count }, (_, i) => (
+              <View key={i} style={[styles.dot, { backgroundColor: first + i < value ? c.accent : c.surfaceAlt }]} />
+            ))}
+          </View>
+        );
+      })}
     </View>
   );
 }
@@ -365,7 +382,8 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.lg, paddingVertical: space.md, minHeight: 52 },
   column: { flexDirection: 'column', alignItems: 'stretch' },
   rowText: { flex: 1, gap: 2 },
-  dots: { flexDirection: 'row', gap: 5 },
+  dots: { gap: 5, alignItems: 'center', maxWidth: '100%' },
+  dotRow: { flexDirection: 'row', gap: 5 },
   dot: { width: 10, height: 10, borderRadius: 5 },
   pill: { flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 3, borderRadius: radius.pill },
   screen: { paddingHorizontal: space.lg, alignItems: 'center' },
