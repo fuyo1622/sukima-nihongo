@@ -1,4 +1,6 @@
-import { Platform, useColorScheme, type TextStyle } from 'react-native';
+import { Platform, type TextStyle } from 'react-native';
+
+import { useScheme } from './scheme';
 
 // 和紙 (washi) paper background, 藍 (indigo) as the primary colour, 朱 (vermilion) as the accent.
 const light = {
@@ -49,7 +51,7 @@ export type Colors = typeof light;
 export type ColorName = keyof Colors;
 
 export function useColors(): Colors {
-  return useColorScheme() === 'dark' ? dark : light;
+  return useScheme() === 'dark' ? dark : light;
 }
 
 /**

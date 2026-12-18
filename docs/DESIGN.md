@@ -368,6 +368,9 @@ test it leaves the test; in onboarding it goes to the previous page; elsewhere i
 
 * Palette: 和紙 washi background `#F6F3EC`, 藍 indigo primary `#2F4E8C`, 朱 vermilion accent `#C8492A`,
   with full dark-mode counterparts (`src/ui/theme.ts`). Text colours meet WCAG AA contrast on their backgrounds.
+  我的 → 外觀 picks 跟隨系統 (default), 淺色 or 深色. Following the phone ignores what it reports while the app is
+  in the background (iOS renders both appearances for app-switcher snapshots, which used to leave the app dark
+  after coming back) and reads the setting again on return (`src/ui/scheme.ts`).
 * Type: Japanese in Hiragino Sans (iOS) or bundled Noto Sans JP (Android); Chinese in PingFang TC (iOS)
   or the system font (Android, which follows the phone's 中文 setting); system font for Latin/romaji.
 * App icon: indigo tile, white ス, vermilion dot (a "stop" on the line: one station, one block).

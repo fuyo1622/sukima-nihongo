@@ -14,7 +14,7 @@ import { resetEverything } from '@/state/actions';
 import { backupFileName, createBackup, describeBackup, parseBackup, restoreBackup } from '@/state/backup';
 import { useNow } from '@/state/hooks';
 import { useProgress } from '@/state/progress';
-import { useSettings, type BlockMinutes } from '@/state/settings';
+import { useSettings, type BlockMinutes, type ThemePref } from '@/state/settings';
 import { Card, ChoiceRow, Divider, Row, Screen, Section, SwitchRow } from '@/ui/controls';
 import { space } from '@/ui/theme';
 import { Txt } from '@/ui/Txt';
@@ -140,6 +140,18 @@ export default function MeScreen() {
       </Section>
 
       <Section title="顯示與操作">
+        <ChoiceRow<ThemePref>
+          label="外觀"
+          detail="深色模式適合夜間或昏暗的車廂"
+          options={[
+            { label: '跟隨系統', value: 'system' },
+            { label: '淺色', value: 'light' },
+            { label: '深色', value: 'dark' },
+          ]}
+          value={settings.theme}
+          onChange={(theme) => update({ theme })}
+        />
+        <Divider />
         <SwitchRow label="假名標音" detail="在漢字上方顯示讀音" value={settings.furigana} onValueChange={(furigana) => update({ furigana })} />
         <Divider />
         <SwitchRow label="答對自動下一題" detail="單手操作更省力" value={settings.autoNext} onValueChange={(autoNext) => update({ autoNext })} />

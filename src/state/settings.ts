@@ -6,6 +6,8 @@ import type { Focus } from '@/engine/blockBuilder';
 import { loadJSON, saveJSON } from './storage';
 
 export type BlockMinutes = 1 | 3 | 5;
+/** 外觀: follow the phone's light/dark setting, or fix one. */
+export type ThemePref = 'system' | 'light' | 'dark';
 
 export interface Settings {
   onboarded: boolean;
@@ -21,6 +23,7 @@ export interface Settings {
   manualLevel: Level;
   focus: Focus;
   haptics: boolean;
+  theme: ThemePref;
   /**
    * Move on automatically after a correct answer. Off by default: every answer waits for 繼續.
    * (Replaces the old `autoAdvance`, which was on by default, so earlier installs start off too.)
@@ -44,6 +47,7 @@ export const DEFAULT_SETTINGS: Settings = {
   manualLevel: 'N5',
   focus: { vocab: true, kanji: true, grammar: true },
   haptics: true,
+  theme: 'system',
   autoNext: false,
   lastBackupAt: null,
   lastBuild: null,

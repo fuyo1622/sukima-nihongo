@@ -12,10 +12,7 @@ import { useProgress } from '../progress';
 import { useSession } from '../session';
 import { DEFAULT_SETTINGS, useSettings } from '../settings';
 
-jest.mock('@react-native-async-storage/async-storage', () =>
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
-  require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
-);
+// AsyncStorage is mocked for every test in jest.setup.js.
 
 const NOW = new Date(2026, 9, 29, 8, 0).getTime();
 /** Lets the queued storage writes finish. */

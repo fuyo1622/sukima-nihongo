@@ -6,7 +6,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
 import { useEffect, useState } from 'react';
-import { AppState, useColorScheme } from 'react-native';
+import { AppState, Platform } from 'react-native';
 
 import { checkVoices } from '@/audio/speech';
 import { appBuild, keepStorage } from '@/lib/appBuild';
@@ -14,6 +14,7 @@ import { hydrateStores } from '@/state/actions';
 import { noteBuild } from '@/state/appUpdate';
 import { useSettings } from '@/state/settings';
 import { FONT_ASSETS } from '@/ui/fonts';
+import { useScheme } from '@/ui/scheme';
 import { useColors } from '@/ui/theme';
 
 SplashScreen.preventAutoHideAsync();
@@ -22,7 +23,7 @@ export default function RootLayout() {
   const [hydrated, setHydrated] = useState(false);
   const [fontsLoaded, fontError] = useFonts(FONT_ASSETS);
   const sound = useSettings((s) => s.settings.sound);
-  const scheme = useColorScheme();
+  const scheme = useScheme();
   const c = useColors();
   // A font that fails to load falls back to the system font rather than blocking the app.
   const ready = hydrated && (fontsLoaded || fontError !== null);
@@ -60,7 +61,13 @@ export default function RootLayout() {
   // The window behind every screen, seen during Android transitions: keep it on the app background.
   useEffect(() => {
     void SystemUI.setBackgroundColorAsync(c.bg);
-  }, [c.bg]);
+    // Web app: the browser bar and the area behind the page follow the chosen 外觀, not the phone's.
+    if (Platform.OS === 'web' && typeof document !== 'undefined') {
+      document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute('content', c.bg));
+      document.documentElement.style.backgroundColor = c.bg;
+      document.documentElement.style.colorScheme = scheme;
+    }
+  }, [c.bg, scheme]);
 
   if (!ready) return null;
 
@@ -79,7 +86,7 @@ export default function RootLayout() {
         <Stack.Screen name="onboarding" options={{ animation: 'fade', gestureEnabled: false }} />
         <Stack.Screen name="kana-chart" options={{ presentation: 'modal' }} />
       </Stack>
-      <StatusBar style="auto" />
+      <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
     </ThemeProvider>
   );
 }
