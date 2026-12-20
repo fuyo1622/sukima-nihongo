@@ -3,7 +3,7 @@ import { LEVELS, type Item, type ItemType, type Level } from '../content/types';
 import { KANA_DONE, WINDOW_BELOW, type Ability } from './adaptive';
 import { checkKind, makeStep, reviewKind, type Step } from './exercises';
 import { pickWeighted, type Rng } from './random';
-import { retrievability, State, type CardState } from './srs';
+import { isDue, retrievability, State, type CardState } from './srs';
 
 export type BlockMode =
   /** 智慧學習: due reviews plus new items picked by the adaptive engine. */
@@ -55,7 +55,7 @@ export function dueItems(
   filter: (item: Item) => boolean = () => true,
 ): Item[] {
   return Object.entries(cards)
-    .filter(([, card]) => card.due <= now)
+    .filter(([, card]) => isDue(card, now))
     .sort(([, a], [, b]) => a.due - b.due)
     .flatMap(([id]) => {
       const item = getItem(id);

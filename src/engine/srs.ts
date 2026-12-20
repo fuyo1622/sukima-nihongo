@@ -54,7 +54,30 @@ export function retrievability(card: CardState, now: number): number {
   return scheduler.get_retrievability(card, now, false);
 }
 
+/** Review days change at 04:00, so studying past midnight still counts as the evening before. */
+export const REVIEW_DAY_STARTS_AT = 4;
+
+/** The review day a moment belongs to, as a day number (calendar days, local time). */
+export function reviewDay(ts: number): number {
+  const d = new Date(ts);
+  if (d.getHours() < REVIEW_DAY_STARTS_AT) d.setDate(d.getDate() - 1);
+  return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86_400_000);
+}
+
+/** The same time of day `n` calendar days later (for "due tomorrow / within 7 days"). */
+export function daysLater(now: number, n: number): number {
+  const d = new Date(now);
+  d.setDate(d.getDate() + n);
+  return d.getTime();
+}
+
+/**
+ * Reviews scheduled a day or more ahead are due for the whole of their review day, so something
+ * learned in the evening is ready on the morning commute of the day it falls due. Minute-scale
+ * steps while an item is being learned or relearned keep their exact time.
+ */
 export function isDue(card: CardState, now: number): boolean {
+  if (card.scheduled_days >= 1) return reviewDay(card.due) <= reviewDay(now);
   return card.due <= now;
 }
 

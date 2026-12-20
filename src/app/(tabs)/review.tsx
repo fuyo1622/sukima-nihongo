@@ -4,7 +4,7 @@ import { speak } from '@/audio/speech';
 import type { Item } from '@/content/types';
 import { speechFor } from '@/engine/exercises';
 import { dueCount, recentAccuracy, weakItems } from '@/engine/progress';
-import { isMastered } from '@/engine/srs';
+import { daysLater, isMastered } from '@/engine/srs';
 import { beginBlock } from '@/features/beginBlock';
 import { kunDisplay } from '@/features/quiz/ItemViews';
 import { useNow } from '@/state/hooks';
@@ -14,8 +14,6 @@ import { Button, Card, Divider, Screen, Section } from '@/ui/controls';
 import { Icon } from '@/ui/Icon';
 import { space, useColors } from '@/ui/theme';
 import { Txt } from '@/ui/Txt';
-
-const DAY = 86_400_000;
 
 function label(item: Item): { main: string; sub: string; meaning: string } {
   switch (item.type) {
@@ -39,8 +37,9 @@ export default function ReviewScreen() {
   const { sound, speechRate } = useSettings((s) => s.settings);
 
   const due = dueCount(cards, now);
-  const tomorrow = dueCount(cards, now + DAY) - due;
-  const week = dueCount(cards, now + 7 * DAY) - due;
+  // Calendar days: everything due on tomorrow's review day, and up to 7 days from today.
+  const tomorrow = dueCount(cards, daysLater(now, 1)) - due;
+  const week = dueCount(cards, daysLater(now, 7)) - due;
   const learned = Object.keys(cards).length;
   const mastered = Object.values(cards).filter(isMastered).length;
   const accuracy = recentAccuracy(days, now);

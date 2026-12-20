@@ -3,7 +3,7 @@ import { ITEM_TYPES, LEVELS, type Item, type ItemType, type Level, type Skill } 
 import { applyFeedback, DEFAULT_ABILITY, updateAbility, type Ability, type BlockFeedback } from './adaptive';
 import { SLOW_MS, type Step } from './exercises';
 import type { Answer } from './session';
-import { gradeFor, isMastered, isSlow, retrievability, reviewCard, State, type CardState } from './srs';
+import { gradeFor, isDue, isMastered, isSlow, retrievability, reviewCard, State, type CardState } from './srs';
 
 export interface DayStat {
   blocks: number;
@@ -114,7 +114,7 @@ export function bestStreak(days: Record<string, DayStat>): number {
 
 export function dueCount(cards: Readonly<Record<string, CardState>>, until: number): number {
   let n = 0;
-  for (const id in cards) if (cards[id].due <= until) n += 1;
+  for (const id in cards) if (isDue(cards[id], until)) n += 1;
   return n;
 }
 

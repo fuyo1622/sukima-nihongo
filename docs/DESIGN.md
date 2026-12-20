@@ -309,7 +309,10 @@ progress one item at a time, and nothing is skipped.
 
 [FSRS](https://github.com/open-spaced-repetition/ts-fsrs) (ts-fsrs 5, target retention 0.9, fuzz on,
 max interval 10 years), one card per item. Multiple-choice grading: wrong → *Again*, correct & slow →
-*Hard*, correct → *Good*, tested-out → *Easy*. An item counts as **熟練 (mastered)** once it is in review
+*Hard*, correct → *Good*, tested-out → *Easy*. Reviews scheduled a day or more ahead are due for their whole
+**calendar day**, which starts at 04:00 (so a late night counts as the evening before): something learned in
+the evening is ready on the next commute of the day it falls due. Minute-scale learning steps keep their exact
+time. 「明天」 and 「7 天內」 on 複習 count calendar days too. An item counts as **熟練 (mastered)** once it is in review
 with stability ≥ 21 days. 「容易忘記的」 lists items that lapsed, or were missed and are still being
 relearned.
 
