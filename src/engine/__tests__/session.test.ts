@@ -26,7 +26,7 @@ function newSession(): Session {
     sound: false,
     difficultyMode: 'auto',
     manualLevel: 'N5',
-    focus: { vocab: true, kanji: true, grammar: true },
+    focus: { vocab: true, kanji: true, grammar: true, inflection: true },
     rng: mulberry32(3),
   });
   return createSession('test', { type: 'smart' }, steps, NOW);
@@ -51,6 +51,27 @@ describe('session', () => {
     const summary = summarize(s);
     expect(summary.accuracy).toBe(1);
     expect(summary.newItems + summary.reviews).toBe(summary.quizzes);
+  });
+
+  it('counts practice drills in the accuracy, and re-asks the missed ones', () => {
+    const steps = buildBlock({
+      mode: { type: 'form', form: 'adj.te' },
+      size: 10,
+      now: NOW,
+      cards: {},
+      ability: abilityForLevel('N5'),
+      sound: false,
+      difficultyMode: 'auto',
+      manualLevel: 'N5',
+      focus: { vocab: true, kanji: true, grammar: true, inflection: true },
+      rng: mulberry32(3),
+    });
+    const drills = steps.filter((st) => st.role === 'drill').length;
+    expect(drills).toBe(6);
+    let s = createSession('drill', { type: 'form', form: 'adj.te' }, steps, NOW);
+    while (!isComplete(s)) s = play(s, currentStep(s)!.id === 'd0');
+    expect(s.steps[s.steps.length - 1]).toMatchObject({ id: 'd0r', role: 'retry' });
+    expect(summarize(s)).toMatchObject({ quizzes: 2 + drills, correct: 1 + drills, newItems: 2, reviews: 0, skills: [] });
   });
 
   it('re-asks missed questions at the end, at most MAX_RETRIES times', () => {

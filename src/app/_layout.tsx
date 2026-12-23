@@ -85,6 +85,7 @@ export default function RootLayout() {
         <Stack.Screen name="placement" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
         <Stack.Screen name="onboarding" options={{ animation: 'fade', gestureEnabled: false }} />
         <Stack.Screen name="kana-chart" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="inflection" options={{ presentation: 'modal' }} />
       </Stack>
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
     </ThemeProvider>

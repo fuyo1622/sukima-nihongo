@@ -2,9 +2,18 @@ import { useEffect, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { speak } from '@/audio/speech';
-import { rubyBase } from '@/content/text';
+import { alignRuby, rubyBase } from '@/content/text';
 import { BLANK, POS_LABEL, type Item } from '@/content/types';
-import { instruction, LISTENING_KINDS, speechFor, type ExerciseKind, type Step } from '@/engine/exercises';
+import {
+  inflectQuiz,
+  inflectWord,
+  instruction,
+  LISTENING_KINDS,
+  speechFor,
+  type ExerciseKind,
+  type Step,
+} from '@/engine/exercises';
+import { formLabel, inflect } from '@/engine/inflect';
 import { useSettings } from '@/state/settings';
 import { Pill } from '@/ui/controls';
 import { Icon } from '@/ui/Icon';
@@ -17,6 +26,14 @@ export function answerSpeech(step: Step, item: Item): string {
   if (item.type === 'grammar') {
     const quiz = item.quizzes[typeof step.variant === 'number' ? step.variant : 0];
     return quiz ? rubyBase(quiz.ja).replace(BLANK, quiz.answer) : speechFor(item);
+  }
+  if (item.type === 'inflection') {
+    if (step.kind === 'inflect_cloze') {
+      const quiz = inflectQuiz(item, step.variant);
+      return rubyBase(quiz.ja).replace(BLANK, quiz.answer);
+    }
+    const word = inflectWord(item, step.kind, step.variant);
+    return inflect(word, item.form)?.reading ?? word.reading;
   }
   if (step.kind === 'kanji_reading' && step.options && step.answer !== undefined) return step.options[step.answer];
   return speechFor(item);
@@ -116,6 +133,43 @@ export function QuestionPrompt({ step, item, kind, revealed }: { step: Step; ite
       );
       break;
     }
+    case 'inflect_form':
+    case 'inflect_group': {
+      const word = item.type === 'inflection' ? inflectWord(item, kind, step.variant) : undefined;
+      body = item.type === 'inflection' && word && (
+        <View style={styles.center}>
+          <Ruby text={alignRuby(word.word, word.reading)} size={42} showRuby center />
+          <Txt color="textMuted" center>
+            {word.meaning}
+          </Txt>
+          {kind === 'inflect_form' && (
+            <View style={styles.target}>
+              <Icon name="next" size={18} />
+              <Txt variant="heading" color="primary">
+                {formLabel(item.kind, item.form)}
+              </Txt>
+            </View>
+          )}
+        </View>
+      );
+      break;
+    }
+    case 'inflect_cloze': {
+      const quiz = item.type === 'inflection' ? inflectQuiz(item, step.variant) : undefined;
+      body = quiz && (
+        <View style={{ gap: space.md, width: '100%' }}>
+          <Ruby text={quiz.ja} size={24} showRuby={furigana} fill={revealed ? quiz.answer : undefined} />
+          {quiz.zh && <Txt color="textMuted">{quiz.zh}</Txt>}
+          <View style={styles.baseWord}>
+            <View style={{ paddingBottom: 3 }}>
+              <Pill label="原形" />
+            </View>
+            <Ruby text={alignRuby(quiz.word.word, quiz.word.reading)} size={22} showRuby={furigana} />
+          </View>
+        </View>
+      );
+      break;
+    }
     case 'trap_meaning':
       body = item.type === 'trap' && (
         <View style={styles.center}>
@@ -179,8 +233,12 @@ function OptionButton({
       <Txt lang={lang} size={size} weight={state === 'correct' ? '700' : '500'} center={compact} style={{ color: tone.fg, flexShrink: 1 }}>
         {label}
       </Txt>
-      {state === 'correct' && <Icon name="correct" size={22} color={c.success} />}
-      {state === 'wrong' && <Icon name="wrong" size={22} color={c.danger} />}
+      {(state === 'correct' || state === 'wrong') && (
+        // In the grid the mark sits in the corner: beside the label it would push the last character to a second line.
+        <View style={compact && styles.cornerMark}>
+          <Icon name={state} size={compact ? 18 : 22} color={state === 'correct' ? c.success : c.danger} />
+        </View>
+      )}
     </Pressable>
   );
 }
@@ -198,9 +256,10 @@ export function OptionList({
   onChoose: (index: number) => void;
 }) {
   const options = step.options ?? [];
-  const compact = options.every((o) => [...o].length <= 4);
+  const longest = Math.max(0, ...options.map((o) => [...o].length));
+  const compact = longest <= 4;
   const lang: Lang = step.script === 'ja' ? 'ja' : step.script === 'latin' ? 'latin' : 'zh';
-  const size = compact ? (lang === 'latin' ? 24 : 30) : lang === 'ja' ? 21 : 17;
+  const size = compact ? (lang === 'latin' ? 24 : longest === 4 ? 26 : 30) : lang === 'ja' ? 21 : 17;
   return (
     <View style={compact ? styles.grid : styles.list}>
       {options.map((option, i) => {
@@ -225,10 +284,14 @@ const styles = StyleSheet.create({
   prompt: { flexGrow: 1, gap: space.lg, justifyContent: 'center', paddingVertical: space.md },
   promptBody: { alignItems: 'center', justifyContent: 'center', minHeight: 140 },
   center: { alignItems: 'center', gap: space.sm },
+  target: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  // Bottom-aligned: with furigana the word is taller than the pill, and its text sits at the bottom.
+  baseWord: { flexDirection: 'row', alignItems: 'flex-end', gap: space.sm },
   listen: { width: 148, height: 148, borderRadius: 74, borderWidth: 2, alignItems: 'center', justifyContent: 'center', gap: 6 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md },
   list: { gap: space.sm + 2 },
   option: { borderRadius: radius.md, flexDirection: 'row', alignItems: 'center', gap: space.sm, overflow: 'hidden' },
   optionCompact: { flexBasis: '46%', flexGrow: 1, minHeight: 72, justifyContent: 'center', paddingHorizontal: space.md },
+  cornerMark: { position: 'absolute', top: 5, right: 5 },
   optionWide: { minHeight: 56, paddingHorizontal: space.lg, paddingVertical: space.md, justifyContent: 'space-between' },
 });

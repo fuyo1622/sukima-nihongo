@@ -1,7 +1,18 @@
 import { KANA_ITEMS, KANJI_ITEMS, TRAP_ITEMS, VOCAB_ITEMS } from '../content';
 import { CONFUSABLE_KANA } from '../content/kana';
 import { hasKanji, isKatakana, kunPlain, rubyBase, toKatakana } from '../content/text';
-import { LEVELS, type Item, type KanaItem, type KanjiItem, type Level, type VocabItem } from '../content/types';
+import {
+  LEVELS,
+  type InflectionItem,
+  type InflectQuiz,
+  type InflectWord,
+  type Item,
+  type KanaItem,
+  type KanjiItem,
+  type Level,
+  type VocabItem,
+} from '../content/types';
+import { CLASS_LABEL, inflect, optionText, VERB_GROUPS, wrongForms } from './inflect';
 import { pickOne, shuffle, type Rng } from './random';
 
 export type ExerciseKind =
@@ -17,10 +28,16 @@ export type ExerciseKind =
   | 'kanji_reading'
   | 'kanji_form'
   | 'grammar_cloze'
-  | 'trap_meaning';
+  | 'trap_meaning'
+  | 'inflect_form'
+  | 'inflect_cloze'
+  | 'inflect_group';
 
-/** intro = teaching card; check = first quiz after an intro; review = SRS; retry = missed earlier in the block. */
-export type StepRole = 'intro' | 'check' | 'review' | 'retry';
+/**
+ * intro = teaching card; check = first quiz after an intro; review = SRS; retry = missed earlier in the block;
+ * drill = extra practice on something already asked in the block. Retries and drills don't change the schedule.
+ */
+export type StepRole = 'intro' | 'check' | 'review' | 'retry' | 'drill';
 
 /** Which script the answer options are in — decides the font (Japanese vs Traditional Chinese glyphs). */
 export type Script = 'ja' | 'zh' | 'latin';
@@ -33,7 +50,7 @@ export interface Step {
   options?: string[];
   answer?: number;
   script?: Script;
-  /** grammar_cloze: index of the quiz sentence. kanji_reading: which reading is asked. */
+  /** *_cloze: index of the quiz sentence. inflect_form/group: index of the word. kanji_reading: which reading is asked. */
   variant?: number | 'on' | 'kun';
 }
 
@@ -65,6 +82,9 @@ export const SLOW_MS: Record<ExerciseKind, number> = {
   kanji_form: 8000,
   grammar_cloze: 15000,
   trap_meaning: 10000,
+  inflect_form: 12000,
+  inflect_cloze: 15000,
+  inflect_group: 10000,
 };
 
 export function instruction(kind: ExerciseKind, variant?: Step['variant']): string {
@@ -95,6 +115,12 @@ export function instruction(kind: ExerciseKind, variant?: Step['variant']): stri
       return '選出最適合填入空格的答案';
     case 'trap_meaning':
       return '小心陷阱！這個詞在日文是什麼意思？';
+    case 'inflect_form':
+      return '選出正確的變化';
+    case 'inflect_cloze':
+      return '把動詞或形容詞變成適合空格的樣子';
+    case 'inflect_group':
+      return '這個動詞是哪一類？';
   }
 }
 
@@ -113,6 +139,8 @@ export function checkKind(item: Item, sound: boolean, rng: Rng): ExerciseKind {
       return 'grammar_cloze';
     case 'trap':
       return 'trap_meaning';
+    case 'inflection':
+      return item.form === 'group' ? 'inflect_group' : 'inflect_form';
   }
 }
 
@@ -141,6 +169,10 @@ export function reviewKind(item: Item, reps: number, sound: boolean): ExerciseKi
       break;
     case 'trap':
       kinds = ['trap_meaning'];
+      break;
+    case 'inflection':
+      // Making the form, then choosing it inside a sentence.
+      kinds = item.form === 'group' ? ['inflect_group'] : ['inflect_form', 'inflect_cloze'];
       break;
   }
   return kinds[reps % kinds.length];
@@ -352,7 +384,40 @@ function kanjiQuestion(item: KanjiItem, kind: ExerciseKind, rng: Rng): Question 
   return choice(item.meaning, distractors, 'zh', rng);
 }
 
-/** Builds the options for a quiz step. `reps` rotates grammar quiz sentences across reviews. */
+/** The word an inflection step asks about: a drill word, or the word of the quiz sentence. */
+export function inflectWord(item: InflectionItem, kind: ExerciseKind, variant: Step['variant']): InflectWord {
+  const index = typeof variant === 'number' ? variant : 0;
+  if (kind === 'inflect_cloze') return inflectQuiz(item, variant).word;
+  return item.words[index] ?? item.words[0];
+}
+
+export function inflectQuiz(item: InflectionItem, variant: Step['variant']): InflectQuiz {
+  return item.quizzes[typeof variant === 'number' ? variant : 0] ?? item.quizzes[0];
+}
+
+function inflectionQuestion(item: InflectionItem, kind: ExerciseKind, rng: Rng, reps: number): Question {
+  if (kind === 'inflect_group') {
+    const index = reps % item.words.length;
+    const answer = VERB_GROUPS.indexOf(CLASS_LABEL[item.words[index].cls]);
+    // Always in the same order: there are only three, and they are the same every time.
+    return { options: [...VERB_GROUPS], answer, script: 'zh', variant: index };
+  }
+  // The two exercises alternate, so each moves on to its next word or sentence every second review.
+  const turn = Math.floor(reps / 2);
+  if (kind === 'inflect_cloze') {
+    const index = turn % item.quizzes.length;
+    const quiz = item.quizzes[index];
+    return choice(quiz.answer, quiz.distractors, 'ja', rng, index);
+  }
+  const index = turn % item.words.length;
+  const word = item.words[index];
+  const wrong = wrongForms(word, item.form).map((f) => optionText(word, f));
+  // Keep the most typical mistake; the others vary.
+  const distractors = [wrong[0], ...shuffle(wrong.slice(1, 5), rng).slice(0, 2)];
+  return choice(optionText(word, inflect(word, item.form)!), distractors, 'ja', rng, index);
+}
+
+/** Builds the options for a quiz step. `reps` rotates quiz sentences and drill words across reviews. */
 export function buildQuestion(item: Item, kind: ExerciseKind, rng: Rng, reps = 0): Question {
   switch (item.type) {
     case 'kana':
@@ -371,6 +436,8 @@ export function buildQuestion(item: Item, kind: ExerciseKind, rng: Rng, reps = 0
       const rest = fill([pool], 2, (m) => meaningsClash(m, item.meaning) || meaningsClash(m, item.trap), rng);
       return choice(item.meaning, [item.trap, ...rest], 'zh', rng);
     }
+    case 'inflection':
+      return inflectionQuestion(item, kind, rng, reps);
   }
 }
 
@@ -383,7 +450,7 @@ export function makeStep(item: Item, kind: ExerciseKind, role: StepRole, id: str
 export function reshuffled(step: Step, id: string, rng: Rng): Step {
   if (!step.options || step.answer === undefined) return { ...step, id, role: 'retry' };
   const correct = step.options[step.answer];
-  const options = shuffle(step.options, rng);
+  const options = step.kind === 'inflect_group' ? step.options : shuffle(step.options, rng);
   return { ...step, id, role: 'retry', options, answer: options.indexOf(correct) };
 }
 
@@ -402,5 +469,7 @@ export function speechFor(item: Item): string {
       return item.words[0]?.reading ?? item.on[0] ?? kunPlain(item.kun[0] ?? item.kanji);
     case 'grammar':
       return rubyBase(item.examples[0]?.ja ?? item.pattern);
+    case 'inflection':
+      return rubyBase(item.examples[0]?.ja ?? '');
   }
 }

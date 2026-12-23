@@ -124,12 +124,13 @@ export function summarize(s: Session): SessionSummary {
     if (!answer) continue;
     activeMs += Math.min(answer.ms, MAX_ACTIVE_MS);
     const item = getItem(step.itemId);
-    if (item) skills.add(skillOf(item.type));
-    if (step.role === 'check' || step.role === 'review') {
+    const skill = item && skillOf(item.type);
+    if (skill) skills.add(skill);
+    if (step.role === 'check' || step.role === 'review' || step.role === 'drill') {
       quizzes += 1;
       if (answer.correct) correct += 1;
       if (step.role === 'check') newItems += 1;
-      else reviews += 1;
+      else if (step.role === 'review') reviews += 1;
     }
   }
   return {

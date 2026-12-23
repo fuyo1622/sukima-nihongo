@@ -15,7 +15,7 @@ import { Icon } from '@/ui/Icon';
 import { space, useColors } from '@/ui/theme';
 import { Txt } from '@/ui/Txt';
 
-const TYPE_LABEL: Partial<Record<ItemType, string>> = { kana: '假名', vocab: '單字', kanji: '漢字', grammar: '文法' };
+const TYPE_LABEL: Partial<Record<ItemType, string>> = { kana: '假名', vocab: '單字', kanji: '漢字', grammar: '文法', inflection: '變化' };
 
 export default function CourseScreen() {
   const c = useColors();
@@ -26,6 +26,8 @@ export default function CourseScreen() {
   const current = overallLevel(data.ability, inKanaStage(data.ability, data.cards));
   const trapTotal = LEVELS.reduce((sum, l) => sum + ITEM_COUNTS[l].trap, 0);
   const trapLearned = LEVELS.reduce((sum, l) => sum + progress[l].byType.trap.learned, 0);
+  const inflectionTotal = LEVELS.reduce((sum, l) => sum + ITEM_COUNTS[l].inflection, 0);
+  const inflectionLearned = LEVELS.reduce((sum, l) => sum + progress[l].byType.inflection.learned, 0);
 
   return (
     <Screen title="課程" subtitle="從五十音到 JLPT N1">
@@ -98,6 +100,33 @@ export default function CourseScreen() {
       })}
 
       <Txt variant="label" color="textMuted">
+        動詞・形容詞變化
+      </Txt>
+      <Card>
+        <View style={styles.levelHeader}>
+          <Icon name="swap" size={22} color={c.primary} />
+          <View style={{ flex: 1 }}>
+            <Txt variant="heading">動詞・形容詞變化</Txt>
+            <Txt variant="caption" color="textMuted">
+              文法懂了，卻卡在て形、ない形、可能形？從動詞分類開始，一種變化一種變化練熟。
+            </Txt>
+          </View>
+        </View>
+        <ProgressBar value={inflectionTotal > 0 ? inflectionLearned / inflectionTotal : 0} />
+        <View style={styles.actions}>
+          <Button
+            variant="secondary"
+            size="md"
+            label={`練習（${inflectionLearned}/${inflectionTotal}）`}
+            icon="play"
+            onPress={() => beginBlock({ type: 'itemType', itemType: 'inflection' })}
+            style={{ flex: 1.4 }}
+          />
+          <Button variant="secondary" size="md" label="變化表" icon="book" onPress={() => router.push('/inflection')} style={{ flex: 1 }} />
+        </View>
+      </Card>
+
+      <Txt variant="label" color="textMuted">
         給中文母語者的特別單元
       </Txt>
       <Card>
@@ -137,5 +166,6 @@ export default function CourseScreen() {
 
 const styles = StyleSheet.create({
   levelHeader: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  actions: { flexDirection: 'row', gap: space.sm },
   badge: { minWidth: 48, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.sm },
 });

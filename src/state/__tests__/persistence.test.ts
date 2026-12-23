@@ -10,7 +10,7 @@ import { noteBuild, useAppUpdate } from '../appUpdate';
 import { createBackup, describeBackup, parseBackup, restoreBackup } from '../backup';
 import { useProgress } from '../progress';
 import { useSession } from '../session';
-import { DEFAULT_SETTINGS, useSettings } from '../settings';
+import { DEFAULT_SETTINGS, useSettings, withDefaults, type Settings } from '../settings';
 
 // AsyncStorage is mocked for every test in jest.setup.js.
 
@@ -95,7 +95,7 @@ describe('backup and restore', () => {
 
     const parsed = parseBackup(file);
     if ('error' in parsed) throw new Error(parsed.error);
-    expect(describeBackup(parsed.backup)).toBe('2026-10-29 的備份：學過 5 個項目，學了 2 天。');
+    expect(describeBackup(parsed.backup)).toBe('2026-10-29 的備份：學過 6 個項目，學了 2 天。');
     restoreBackup(parsed.backup);
     await settle();
 
@@ -140,5 +140,10 @@ describe('backup and restore', () => {
     expect(parsed.backup.settings.autoNext).toBe(false);
     expect(parsed.backup.settings).not.toHaveProperty('autoAdvance');
     expect(parsed.backup.settings.focus.kanji).toBe(true);
+  });
+
+  it('switches 學動詞・形容詞變化 on for settings saved before it existed, and keeps the other choices', () => {
+    const saved = { focus: { vocab: true, kanji: false, grammar: true } } as Partial<Settings>;
+    expect(withDefaults(saved).focus).toEqual({ vocab: true, kanji: false, grammar: true, inflection: true });
   });
 });

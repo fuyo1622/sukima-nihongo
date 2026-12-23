@@ -60,14 +60,15 @@ export function applyAnswer(p: ProgressData, step: Step, answer: Answer, testedO
     newItems: step.role === 'check' ? 1 : 0,
     ms: Math.min(answer.ms, 60_000),
   });
-  // A re-asked question is practice only; the first attempt already set the schedule.
-  if (step.role === 'retry') return { ...p, days };
+  // A re-asked question or an extra drill is practice only; the first attempt already set the schedule.
+  if (step.role === 'retry' || step.role === 'drill') return { ...p, days };
 
   const card = reviewCard(p.cards[item.id], gradeFor(answer.correct, answer.ms, SLOW_MS[step.kind], testedOut), now);
   const score = answer.correct ? (slow ? 0.7 : 1) : 0;
   // First encounters say the most about level; reviews mostly measure memory.
   const weight = step.role === 'check' ? (testedOut ? 1.5 : 1) : 0.5;
-  const ability = updateAbility(p.ability, skillOf(item.type), item.d, score, weight);
+  const skill = skillOf(item.type);
+  const ability = skill ? updateAbility(p.ability, skill, item.d, score, weight) : p.ability;
   return { ...p, cards: { ...p.cards, [item.id]: card }, ability, days };
 }
 

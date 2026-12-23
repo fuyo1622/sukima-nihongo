@@ -45,7 +45,7 @@ export const DEFAULT_SETTINGS: Settings = {
   dailyGoal: 3,
   difficultyMode: 'auto',
   manualLevel: 'N5',
-  focus: { vocab: true, kanji: true, grammar: true },
+  focus: { vocab: true, kanji: true, grammar: true, inflection: true },
   haptics: true,
   theme: 'system',
   autoNext: false,

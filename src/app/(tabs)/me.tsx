@@ -115,6 +115,12 @@ export default function MeScreen() {
           onValueChange={(grammar) => update({ focus: { ...settings.focus, grammar } })}
         />
         <Divider />
+        <SwitchRow
+          label="學動詞・形容詞變化"
+          value={settings.focus.inflection}
+          onValueChange={(inflection) => update({ focus: { ...settings.focus, inflection } })}
+        />
+        <Divider />
         <Row
           label="難度"
           value={settings.difficultyMode === 'auto' ? '自動調整' : `手動：${settings.manualLevel === 'kana' ? '入門' : settings.manualLevel}`}

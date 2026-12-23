@@ -4,10 +4,14 @@ import type { BlockMode } from '@/engine/blockBuilder';
 import { notify } from '@/lib/confirm';
 import { startBlock } from '@/state/actions';
 
-/** Builds a block and opens the session screen, or explains why there is nothing to study. */
-export function beginBlock(mode: BlockMode): void {
+/**
+ * Builds a block and opens the session screen, or explains why there is nothing to study. `replace` puts the
+ * session in place of the current screen, for modals that should not be waiting behind it.
+ */
+export function beginBlock(mode: BlockMode, { replace = false } = {}): void {
   if (startBlock(mode)) {
-    router.push('/session');
+    if (replace) router.replace('/session');
+    else router.push('/session');
     return;
   }
   if (mode.type === 'review') {

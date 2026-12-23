@@ -1,8 +1,8 @@
-import { getItem, ITEMS_BY_TYPE, KANA_ITEMS, skillOf } from '../content';
-import { LEVELS, type Item, type ItemType, type Level } from '../content/types';
+import { getItem, inflectionLessons, ITEMS_BY_TYPE, KANA_ITEMS, skillOf } from '../content';
+import { LEVELS, type FormRef, type Item, type ItemType, type Level } from '../content/types';
 import { KANA_DONE, WINDOW_BELOW, type Ability } from './adaptive';
 import { checkKind, makeStep, reviewKind, type Step } from './exercises';
-import { pickWeighted, type Rng } from './random';
+import { pickWeighted, shuffle, type Rng } from './random';
 import { isDue, retrievability, State, type CardState } from './srs';
 
 export type BlockMode =
@@ -13,12 +13,16 @@ export type BlockMode =
   /** New items and reviews from one level (chosen on the course screen). */
   | { type: 'level'; level: Level }
   /** One kind of content, e.g. the 漢字陷阱 (false friends) module. */
-  | { type: 'itemType'; itemType: ItemType };
+  | { type: 'itemType'; itemType: ItemType }
+  /** Practice on one verb or adjective form, e.g. the て形 of verbs. */
+  | { type: 'form'; form: FormRef };
 
 export interface Focus {
   vocab: boolean;
   kanji: boolean;
   grammar: boolean;
+  /** 動詞・形容詞變化 */
+  inflection: boolean;
 }
 
 export interface BuildInput {
@@ -45,6 +49,7 @@ export function inKanaStage(ability: Ability, cards: Readonly<Record<string, Car
 function matchesMode(item: Item, mode: BlockMode): boolean {
   if (mode.type === 'level') return item.level === mode.level;
   if (mode.type === 'itemType') return item.type === mode.itemType;
+  if (mode.type === 'form') return item.type === 'inflection' && `${item.kind}.${item.form}` === mode.form;
   return true;
 }
 
@@ -91,6 +96,7 @@ function newItemTarget(input: BuildInput, dueCount: number): number {
 function typeWeights(input: BuildInput, kanaStage: boolean): Partial<Record<ItemType, number>> {
   const { mode, focus, cards } = input;
   if (mode.type === 'itemType') return { [mode.itemType]: 1 };
+  if (mode.type === 'form') return { inflection: 1 };
   if (mode.type === 'level' && mode.level === 'kana') return { kana: 1 };
   if (mode.type === 'smart') {
     const manualKana = input.difficultyMode === 'manual' && input.manualLevel === 'kana';
@@ -108,6 +114,7 @@ function typeWeights(input: BuildInput, kanaStage: boolean): Partial<Record<Item
   if (focus.vocab) weights.vocab = 0.5;
   if (focus.kanji) weights.kanji = 0.25;
   if (focus.grammar) weights.grammar = 0.25;
+  if (focus.inflection) weights.inflection = 0.12;
   if (focus.vocab) weights.trap = 0.06;
   if (Object.keys(weights).length === 0) weights.vocab = 1;
   return weights;
@@ -119,6 +126,7 @@ function candidates(type: ItemType, input: BuildInput): Item[] {
   const unseen = ITEMS_BY_TYPE[type].filter((item) => !cards[item.id]);
   if (mode.type === 'level') return unseen.filter((item) => item.level === mode.level);
   if (mode.type === 'itemType') return unseen;
+  if (mode.type === 'form') return unseen.filter((item) => matchesMode(item, mode));
   if (input.difficultyMode === 'manual') {
     // Stay on the chosen level; move up only when it is exhausted.
     for (const level of LEVELS.slice(LEVELS.indexOf(input.manualLevel))) {
@@ -127,15 +135,36 @@ function candidates(type: ItemType, input: BuildInput): Item[] {
     }
     return [];
   }
-  if (type === 'kana') return unseen;
-  const floor = ability.theta[skillOf(type)] - WINDOW_BELOW;
+  // Kana and inflection build up step by step, so no lesson is skipped for being easy; whoever already
+  // knows one says 我已經會了 and it is gone in two taps.
+  const skill = skillOf(type);
+  if (type === 'kana' || !skill) return unseen;
+  const floor = ability.theta[skill] - WINDOW_BELOW;
   return unseen.filter((item) => item.d >= floor);
+}
+
+/**
+ * The first unseen lesson on a form this item is built on, if any: 〜てください makes no sense to someone
+ * who can't make the て形 yet, and a wrong answer there would say nothing about the grammar.
+ */
+function missingForm(item: Item, seen: (id: string) => boolean, sameLevel: boolean): Item | undefined {
+  if (item.type !== 'grammar') return undefined;
+  return (item.forms ?? [])
+    .flatMap(inflectionLessons)
+    .filter((lesson) => !seen(lesson.id))
+    .filter((l) => (sameLevel ? l.level === item.level : LEVELS.indexOf(l.level) <= LEVELS.indexOf(item.level)))
+    .sort((a, b) => a.d - b.d)[0];
 }
 
 export function pickNewItems(input: BuildInput, count: number): Item[] {
   const weights = typeWeights(input, inKanaStage(input.ability, input.cards));
+  const { mode } = input;
+  const formsFirst = (mode.type === 'smart' || mode.type === 'level') && input.focus.inflection;
+  // A learner who chose a level gets nothing from the levels below it.
+  const sameLevel = mode.type === 'level' || input.difficultyMode === 'manual';
   const pools = new Map<ItemType, Item[]>();
   const picked: Item[] = [];
+  const seen = (id: string) => !!input.cards[id] || picked.some((item) => item.id === id);
   while (picked.length < count) {
     const type = pickWeighted(weights, input.rng);
     if (!type) break;
@@ -144,9 +173,14 @@ export function pickNewItems(input: BuildInput, count: number): Item[] {
       pool = candidates(type, input);
       pools.set(type, pool);
     }
-    const next = pool.shift();
-    if (next) picked.push(next);
-    else delete weights[type];
+    while (pool.length > 0 && seen(pool[0].id)) pool.shift();
+    const next = pool[0];
+    if (!next) {
+      delete weights[type];
+      continue;
+    }
+    // The grammar point stays first in its pool and comes once its forms have been taught.
+    picked.push((formsFirst && missingForm(next, seen, sameLevel)) || next);
   }
   return picked;
 }
@@ -182,6 +216,18 @@ function arrange(newItems: Item[], reviewItems: Item[], input: BuildInput): Step
   return steps;
 }
 
+/** Extra questions on learned lessons, each time with another word or sentence, to fill a 變化 practice block. */
+function drills(lessons: readonly Item[], count: number, input: BuildInput): Step[] {
+  const { cards, rng } = input;
+  const order = shuffle(lessons, rng);
+  return Array.from({ length: order.length > 0 ? count : 0 }, (_, i) => {
+    const item = order[i % order.length];
+    // The block already asked with the card's own count; carry on from there.
+    const reps = (cards[item.id]?.reps ?? 0) + 1 + Math.floor(i / order.length);
+    return makeStep(item, reviewKind(item, reps, false), 'drill', `d${i}`, rng, reps);
+  });
+}
+
 /** Builds one learning block (學習小節). Returns [] when there is nothing to study for the mode. */
 export function buildBlock(input: BuildInput): Step[] {
   const { size, now, cards, mode } = input;
@@ -201,5 +247,7 @@ export function buildBlock(input: BuildInput): Step[] {
     const exclude = new Set(reviews.map((item) => item.id));
     reviews.push(...weakestLearned(cards, now, filter, exclude).slice(0, size - used));
   }
-  return arrange(newItems, reviews, input);
+  const steps = arrange(newItems, reviews, input);
+  // One form has only a few lessons, but each has many words to practise on.
+  return mode.type === 'form' ? [...steps, ...drills([...newItems, ...reviews], size - steps.length, input)] : steps;
 }

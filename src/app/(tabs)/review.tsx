@@ -26,6 +26,8 @@ function label(item: Item): { main: string; sub: string; meaning: string } {
       return { main: item.kanji, sub: [...item.on, ...item.kun.map(kunDisplay)].slice(0, 3).join('・'), meaning: item.meaning };
     case 'grammar':
       return { main: item.pattern, sub: '', meaning: item.meaning };
+    case 'inflection':
+      return { main: item.title, sub: '', meaning: item.kind === 'verb' ? '動詞變化' : '形容詞變化' };
   }
 }
 

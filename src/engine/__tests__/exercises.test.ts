@@ -1,9 +1,10 @@
 import { getItem, ITEMS_BY_TYPE, KANJI_ITEMS } from '../../content';
-import type { Item, VocabItem } from '../../content/types';
+import type { InflectionItem, Item, VocabItem } from '../../content/types';
 import {
   buildQuestion,
   checkKind,
   glossNamesItself,
+  makeStep,
   meaningsClash,
   playableKind,
   readingMutations,
@@ -11,6 +12,7 @@ import {
   reviewKind,
   type ExerciseKind,
 } from '../exercises';
+import { inflect, optionText } from '../inflect';
 import { mulberry32 } from '../random';
 
 const KINDS: Record<Item['type'], ExerciseKind[]> = {
@@ -19,6 +21,7 @@ const KINDS: Record<Item['type'], ExerciseKind[]> = {
   kanji: ['kanji_meaning', 'kanji_reading', 'kanji_form'],
   grammar: ['grammar_cloze'],
   trap: ['trap_meaning'],
+  inflection: ['inflect_form', 'inflect_cloze'],
 };
 
 function correctValue(item: Item, kind: ExerciseKind): string[] {
@@ -37,6 +40,9 @@ function correctValue(item: Item, kind: ExerciseKind): string[] {
       return item.quizzes.map((q) => q.answer);
     case 'trap':
       return [item.meaning];
+    case 'inflection':
+      if (kind === 'inflect_cloze') return item.quizzes.map((q) => q.answer);
+      return item.words.map((w) => optionText(w, inflect(w, item.form)!));
   }
 }
 
@@ -44,7 +50,8 @@ describe('buildQuestion', () => {
   const rng = mulberry32(42);
 
   it.each(Object.keys(KINDS) as Item['type'][])('builds valid multiple choice for %s items', (type) => {
-    const items = ITEMS_BY_TYPE[type];
+    // 動詞分類 has its own exercise, tested below.
+    const items = ITEMS_BY_TYPE[type].filter((item) => item.type !== 'inflection' || item.form !== 'group');
     // Every 7th item keeps the test fast while covering all levels.
     for (let i = 0; i < items.length; i += 7) {
       const item = items[i];
@@ -72,6 +79,57 @@ describe('buildQuestion', () => {
     if (item.type !== 'grammar' || item.quizzes.length < 2) return;
     expect(buildQuestion(item, 'grammar_cloze', rng, 0).variant).toBe(0);
     expect(buildQuestion(item, 'grammar_cloze', rng, 1).variant).toBe(1);
+  });
+});
+
+describe('inflection questions', () => {
+  const rng = mulberry32(3);
+  const lesson = (id: string) => getItem(`i:${id}`) as InflectionItem;
+
+  it('asks for every drill word in turn, alternating with sentences', () => {
+    const te = lesson('n5-te-tte');
+    expect(checkKind(te, true, rng)).toBe('inflect_form');
+    const asked = Array.from({ length: 2 * te.words.length }, (_, reps) => {
+      const kind = reviewKind(te, reps, true);
+      return { kind, q: buildQuestion(te, kind, rng, reps) };
+    });
+    expect(asked.map((a) => a.kind).slice(0, 4)).toEqual(['inflect_form', 'inflect_cloze', 'inflect_form', 'inflect_cloze']);
+    const words = asked.filter((a) => a.kind === 'inflect_form').map((a) => a.q.variant);
+    expect(new Set(words).size).toBe(te.words.length);
+    const sentences = asked.filter((a) => a.kind === 'inflect_cloze').map((a) => a.q.variant);
+    expect(new Set(sentences).size).toBe(te.quizzes.length);
+  });
+
+  it('gives every word of every lesson four different options with one right answer', () => {
+    for (const item of ITEMS_BY_TYPE.inflection) {
+      if (item.type !== 'inflection' || item.form === 'group') continue;
+      item.words.forEach((word, i) => {
+        const q = buildQuestion(item, 'inflect_form', rng, 2 * i);
+        const right = inflect(word, item.form)!;
+        expect(q.options[q.answer]).toBe(optionText(word, right));
+        expect(new Set(q.options).size).toBe(4);
+      });
+    }
+  });
+
+  it('asks 来る in kana, where the difference shows', () => {
+    const nai = lesson('n5-nai-ichidan');
+    const q = buildQuestion(nai, 'inflect_form', rng, 2 * nai.words.findIndex((w) => w.word === '来る'));
+    expect(q.options[q.answer]).toBe('こない');
+    expect(q.options).toContain('きない');
+  });
+
+  it('asks which type a verb is, with the types always in the same order', () => {
+    const groups = lesson('n5-groups');
+    expect(checkKind(groups, true, rng)).toBe('inflect_group');
+    const type = (word: string) => {
+      const q = buildQuestion(groups, 'inflect_group', rng, groups.words.findIndex((w) => w.word === word));
+      expect(q.options).toEqual(['五段動詞', '一段動詞', '不規則動詞']);
+      return q.options[q.answer];
+    };
+    expect(['帰る', '着る', '来る', '勉強する'].map(type)).toEqual(['五段動詞', '一段動詞', '不規則動詞', '不規則動詞']);
+    const step = makeStep(groups, 'inflect_group', 'review', 's1', rng, 3);
+    expect(reshuffled(step, 's1r', rng)).toMatchObject({ role: 'retry', options: step.options, answer: step.answer });
   });
 });
 

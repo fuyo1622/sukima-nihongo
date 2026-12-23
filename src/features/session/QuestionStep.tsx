@@ -80,7 +80,7 @@ export function QuestionStep({ step, item }: { step: Step; item: Item }) {
                 {answer.correct ? '答對了！' : answer.choice === null ? '沒關係，記住這個' : '答錯了，再看一次'}
               </Txt>
             </View>
-            <ItemSummary item={item} quizIndex={typeof step.variant === 'number' ? step.variant : undefined} />
+            <ItemSummary item={item} step={step} />
             {!answer.correct && step.role !== 'retry' && (
               <Txt variant="caption" color="textMuted">
                 這一題會在小節最後再出現一次。

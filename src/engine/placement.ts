@@ -38,6 +38,8 @@ function kindFor(item: Item): ExerciseKind {
       return 'grammar_cloze';
     case 'trap':
       return 'trap_meaning';
+    case 'inflection':
+      return 'inflect_cloze';
   }
 }
 

@@ -2,7 +2,9 @@ import { KANA_ITEMS } from './kana';
 import {
   ITEM_TYPES,
   LEVELS,
+  type FormRef,
   type GrammarItem,
+  type InflectionItem,
   type Item,
   type ItemType,
   type KanjiItem,
@@ -18,6 +20,7 @@ export const VOCAB_ITEMS = require('./data/vocab.json') as readonly VocabItem[];
 export const KANJI_ITEMS = require('./data/kanji.json') as readonly KanjiItem[];
 export const GRAMMAR_ITEMS = require('./data/grammar.json') as readonly GrammarItem[];
 export const TRAP_ITEMS = require('./data/traps.json') as readonly TrapItem[];
+export const INFLECTION_ITEMS = require('./data/inflections.json') as readonly InflectionItem[];
 
 export { KANA_ITEMS };
 
@@ -27,6 +30,7 @@ export const ALL_ITEMS: readonly Item[] = [
   ...KANJI_ITEMS,
   ...GRAMMAR_ITEMS,
   ...TRAP_ITEMS,
+  ...INFLECTION_ITEMS,
 ];
 
 const byId = new Map<string, Item>(ALL_ITEMS.map((item) => [item.id, item]));
@@ -44,13 +48,24 @@ export const ITEMS_BY_TYPE: Record<ItemType, readonly Item[]> = {
   kanji: [...KANJI_ITEMS].sort(byDifficulty),
   grammar: [...GRAMMAR_ITEMS].sort(byDifficulty),
   trap: [...TRAP_ITEMS].sort(byDifficulty),
+  inflection: [...INFLECTION_ITEMS].sort(byDifficulty),
 };
 
-export function skillOf(type: ItemType): Skill {
+/** The lessons on one form of verbs or adjectives, easiest first. */
+export function inflectionLessons(ref: FormRef): InflectionItem[] {
+  return INFLECTION_ITEMS.filter((i) => `${i.kind}.${i.form}` === ref).sort(byDifficulty);
+}
+
+/**
+ * The ability an item counts toward. Inflection counts toward none: a learner who mixes up 行って and
+ * 行いて may understand the grammar perfectly well, and should not be sent back to easier grammar for it.
+ */
+export function skillOf(type: ItemType): Skill | undefined {
+  if (type === 'inflection') return undefined;
   return type === 'trap' ? 'vocab' : type;
 }
 
-const PREFIX: Record<string, ItemType> = { ka: 'kana', v: 'vocab', k: 'kanji', g: 'grammar', t: 'trap' };
+const PREFIX: Record<string, ItemType> = { ka: 'kana', v: 'vocab', k: 'kanji', g: 'grammar', t: 'trap', i: 'inflection' };
 
 /** Item type from the id prefix; works even for ids no longer present in the content. */
 export function typeOfId(id: string): ItemType | undefined {

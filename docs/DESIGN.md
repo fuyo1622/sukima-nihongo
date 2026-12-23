@@ -11,7 +11,7 @@
 | **Users** | Traditional Chinese speakers (Taiwan, Hong Kong, overseas), from complete beginners to advanced |
 | **Context** | Spare moments of 1–5 minutes: commuting, eating, waiting. Often one-handed and often interrupted |
 | **Promise** | One tap from opening the app to the first question, and no progress lost when interrupted |
-| **Scope** | Kana → N5 → N4 → N3 → N2 → N1: vocabulary, kanji, grammar, listening, plus Chinese-speaker-specific modules |
+| **Scope** | Kana → N5 → N4 → N3 → N2 → N1: vocabulary, kanji, grammar, verb and adjective conjugation, listening, plus Chinese-speaker-specific modules |
 | **Platform** | iOS and Android from one Expo / React Native codebase. For testing on phones: the web build, deployed on Vercel as an offline Home Screen app, and an Android APK built by GitHub Actions |
 
 Contents: [1 Users](#1-users-and-contexts) · [2 Principles](#2-design-principles) ·
@@ -107,6 +107,8 @@ many kanji words (学生, 電話, 野菜…) are familiar in meaning, so they ca
 | 複習 (review) | Today / 複習 tab | Due items; if none are due, the weakest items early (提前練習弱項) |
 | 程度 (level) | 課程 → 學 N3 | New items and reviews from one level |
 | 漢字陷阱 (traps) | Today / 課程 | The false-friend module only |
+| 動詞・形容詞變化 | 課程 → 練習, 變化表 → 從頭開始學 | Conjugation lessons in order, with their reviews |
+| One form (e.g. て形) | 變化表 → 練習「て形」 | That form's lessons, then the block filled with **drills**: more words and sentences on the same form. Drills are practice only: they count in the accuracy but not in the schedule |
 | 五十音 (kana stage) | automatic | Complete beginners get hiragana first, then katakana mixed with easy words |
 
 ### 3.3 Interruption and resume
@@ -143,7 +145,7 @@ many kanji words (学生, 電話, 野菜…) are familiar in meaning, so they ca
 
 ## 4. Exercise types
 
-All exercises are 4-option multiple choice plus 「不知道，看答案」 (counts as wrong, discourages guessing).
+Exercises are multiple choice (4 options unless noted) plus 「不知道，看答案」 (counts as wrong, discourages guessing).
 
 | Kind | Prompt → options | Silent twin |
 |---|---|---|
@@ -158,6 +160,9 @@ All exercises are 4-option multiple choice plus 「不知道，看答案」 (cou
 | 漢字讀音 `kanji_reading` | 学 (音讀) → ガク / カク / … | — |
 | 新字體對照 `kanji_form` | 気 → 氣 / 汽 / 器 / 棄 | — |
 | 文法填空 `grammar_cloze` | 私＿＿学生です → は / を / に / で | — |
+| 選出正確的變化 `inflect_form` | 聞く → て形: 聞いて / 聞きて / 聞って / … | — |
+| 變化填空 `inflect_cloze` | 図書館で本を＿＿。(読む) → 読みます / 読むます / … | — |
+| 動詞分類 `inflect_group` | 帰る → 五段 / 一段 / 不規則 (3 options, always in this order) | — |
 | 漢字陷阱 `trap_meaning` | 手紙 → 信 / 衛生紙 / … | — |
 
 **Which exercise when.** The check right after an intro tests the hard part: for kanji words that is
@@ -177,6 +182,11 @@ quarter of the words and most kanji), because they would give the answer away (`
 * Grammar options are hand-written and reviewed so that exactly one option is correct; the Chinese
   translation under each sentence resolves pragmatic choices such as ね/よ.
 
+* Conjugation options are the **typical mistakes** for that word and form (`wrongForms` in
+  `src/engine/inflect.ts`): the wrong ending group (聞って), a 五段 verb treated as 一段 (帰て) or the reverse
+  (食べって), a missed exception (行いて). 来る is asked in kana, because the kanji hides what changes
+  (来ない is こない, not きない).
+
 ## 5. Curriculum and content
 
 ### 5.1 Scope
@@ -189,13 +199,14 @@ quarter of the words and most kanji), because they would give the answer away (`
 | N3 | 522 | 211 | 46 | |
 | N2 | 506 | 176 | 41 | |
 | N1 | 396 | 140 | 37 | |
+| 動詞・形容詞變化 | 49 lessons: N5 23 · N4 17 · N3 6 · N2 2 · N1 1 | | | |
 | 漢字陷阱 | 99 false friends across N5–N1 | | | |
-| **Total** | **2,586** | **796** | **229** | **3,918 items including kana and traps** |
+| **Total** | **2,586** | **796** | **229** | **3,967 items including kana, conjugation and traps** |
 
 For comparison, commonly used (unofficial) lists put the full scope near N5 ≈ 700 / 100 / 80,
 N4 ≈ 650 / 170 / 90, N3 ≈ 1,800 / 370 / 100, N2 ≈ 1,800 / 370 / 200 and N1 ≈ 3,500 / 1,200 / 200
 (vocabulary / kanji / grammar). The JLPT has not published official lists since 2010. v1 covers the
-beginner levels almost completely and ships a substantial core for N3–N1; §5.4 describes how to scale up.
+beginner levels almost completely and ships a substantial core for N3–N1; §5.5 describes how to scale up.
 
 Every level is covered, and every item carries a difficulty on one 0–1000 scale, so the adaptive engine
 works the same way from あ to N1.
@@ -207,7 +218,8 @@ works the same way from あ to N1.
 | Kana | kana, romaji, script, group, 字源 (origin kanji), notes (は/へ as particles, じ/ぢ…) |
 | Vocabulary | word, reading, auto-aligned furigana, zh-TW meaning, part of speech, example sentence (with its Tatoeba source and author when it comes from there), note |
 | Kanji | kanji, **Traditional Chinese form when different**, on'yomi, kun'yomi, meaning, example words, note |
-| Grammar | pattern, meaning, 接續 (formation), explanation, examples, fill-in-the-blank quizzes |
+| Grammar | pattern, meaning, 接續 (formation), the verb/adjective **forms** it is built on, explanation, examples, fill-in-the-blank quizzes |
+| 動詞・形容詞變化 | verb or adjective, form, use, rules with sample words, explanation, examples, drill words, fill-in-the-blank quizzes |
 | 漢字陷阱 | word, reading, the real Japanese meaning, the misleading Chinese reading, example |
 
 ### 5.3 Features for Chinese speakers
@@ -228,10 +240,26 @@ works the same way from あ to N1.
   **Noto Sans JP** (SIL OFL), subset to the ~1,900 characters the content uses (Regular and Bold, about
   0.7 MB each). `npm run build:content` regenerates the subset when new characters appear.
 
-### 5.4 Content pipeline
+### 5.4 Verb and adjective conjugation (動詞・形容詞變化)
+
+A wrong grammar answer often isn't about the grammar: the learner knows 〜てください but not that 飲む becomes
+飲んで. Conjugation is therefore taught and scheduled on its own, and tied to the grammar that needs it.
+
+* **One lesson per form and word group** (て形：う・つ・る → って, て形：む・ぶ・ぬ → んで…): 22 verb forms and 10
+  adjective forms, from 動詞分類 (which type a verb is) and ます形 (N5) to 使役受身 (N3) and 〜ざる／〜ぬ (N1). Each has its own FSRS
+  card, so a learner who only mixes up 〜んで and 〜って reviews only that.
+* **The engine conjugates** (`src/engine/inflect.ts`, pure and unit-tested). Rule tables, answers and wrong
+  options are computed, never typed, and the build rejects a hand-written quiz whose answer differs from
+  the engine's.
+* **Forms before the grammar that uses them.** Each grammar point lists the forms it is built on. When one
+  comes up and a lesson on its form hasn't been seen, that lesson is taught first (§6.3).
+* **Look it up where it hurts.** Grammar cards and answers show the 接續 line and link to 變化表
+  (「て形怎麼變？」). Opened from a card the table is read-only, so the unfinished block is kept.
+
+### 5.5 Content pipeline
 
 ```
-content/*.tsv, content/grammar/*.txt     human-editable, spreadsheet-friendly
+content/*.tsv, grammar/*.txt, inflection/*.txt   human-editable, spreadsheet-friendly
           │   npm run build:content      validate · align furigana · assign ids and difficulty
           ▼
 src/content/data/*.json                  bundled with the app (≈1 MB)
@@ -240,11 +268,12 @@ src/content/data/*.json                  bundled with the app (≈1 MB)
 src/content/index.ts                     registry: by id, by type (sorted by difficulty), counts
 ```
 
-* **Stable ids** (`v:学生:がくせい`, `k:学`, `g:n5-te-mo-ii`, `t:手紙`, `ka:あ`) so learner progress
+* **Stable ids** (`v:学生:がくせい`, `k:学`, `g:n5-te-mo-ii`, `i:n5-te-nde`, `t:手紙`, `ka:あ`) so learner progress
   survives content edits and reordering.
 * **Difficulty** = level band + position in the source file, which is the curriculum order.
 * **Validation** fails the build on missing fields, non-kana readings, broken furigana, quizzes without
-  exactly one blank, duplicate options, or an answer repeated among the distractors.
+  exactly one blank, duplicate options, an answer repeated among the distractors, a conjugation answer that
+  is wrong, or a grammar point that needs a form no lesson teaches.
 * **Scaling to full N1**: import an open JLPT word list (e.g. Jonathan Waller's lists, CC BY) and
   KANJIDIC2 (CC BY-SA 4.0) → draft zh-TW glosses, examples and notes with an LLM → **native-speaker or
   teacher review** → append to the TSV sources. The build script is the quality gate. See
@@ -282,6 +311,12 @@ weight   = 1 first check · 1.5 tested out · 0.5 review
 New items are taken **easiest first**, but never below **θ − 120**. Learners who keep scoring well push θ
 up and skip material that is too easy for them. Learners who struggle keep θ near their frontier and
 progress one item at a time, and nothing is skipped.
+
+**Conjugation** lessons have no such floor and go in order for everyone, because later forms build on earlier
+ones; 「我已經會了」 clears a known one in two taps. In smart and level blocks a grammar point waits until the
+lessons on its forms have been seen (in a level block or with a chosen level, only lessons of that level). They
+take their share from grammar, so vocabulary and kanji keep their pace. Conjugation answers never change
+**θ**: they would otherwise pull the grammar level down for a reason that isn't grammar.
 
 ### 6.4 Signals
 
@@ -326,7 +361,7 @@ Tabs ─┬─ 今天 Today    start / resume · 1-3-5 min · streak · goal · 
       ├─ 複習 Review   due count & forecast · 開始複習 / 提前練習弱項 · 容易忘記的 list
       └─ 我的 Me       stats · block length · daily goal · content focus · sound · display · data
 Full-screen ─ 學習小節 (session) · 程度測驗 (placement) · 新手引導 (onboarding)
-Modal ─────── 五十音表 (kana chart)
+Modal ─────── 五十音表 (kana chart) · 動詞・形容詞變化表 (inflection)
 ```
 
 Android back button / gesture: in a block it acts like ✕ (progress is already saved); in the placement
@@ -405,11 +440,11 @@ layout pass, reduced-motion setting.
 ### 8.2 Module map
 
 ```
-src/app/            routes (screens): (tabs)/index, course, review, me · session · placement · onboarding · kana-chart
+src/app/            routes (screens): (tabs)/index, course, review, me · session · placement · onboarding · kana-chart · inflection
 src/features/       quiz/ (prompts, options, item cards) · session/ (intro, question, summary, header) · VoiceHint
 src/ui/             theme tokens, fonts, Txt, Ruby (furigana), controls, icons, tab bars (native + web)
 src/state/          zustand stores (settings, progress, session, voice) · actions · storage · hooks
-src/engine/         PURE LOGIC, unit-tested: blockBuilder · exercises · srs · adaptive · session · progress · placement · levels
+src/engine/         PURE LOGIC, unit-tested: blockBuilder · exercises · inflect · srs · adaptive · session · progress · placement · levels
 src/content/        types · kana table · text/ruby helpers · registry · data/*.json (generated)
 src/audio/          speech (voice selection and fallback, audio session)
 src/lib/            haptics, confirm dialogs
@@ -445,7 +480,7 @@ bytecode plus 1.5 MB of Japanese fonts; mid-range Android phones still need to b
 
 ### 8.5 Quality
 
-* `npm test` covers content integrity, furigana alignment, distractor validity across all levels,
+* `npm test` covers content integrity, conjugation of every word group and form, furigana alignment, distractor validity across all levels,
   block composition, test-out, retries, resume after serialization, FSRS grading, ability updates,
   streaks, placement, and voice choice/fallback on Android and iOS (against a fake TTS engine).
 * `npm run typecheck`, `npm run lint` and `npx expo-doctor` are clean; `npx expo export --platform android`

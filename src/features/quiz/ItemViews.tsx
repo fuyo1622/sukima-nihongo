@@ -1,11 +1,10 @@
 import * as WebBrowser from 'expo-web-browser';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { speak } from '@/audio/speech';
 import { KANA_ITEMS } from '@/content';
 import { rubyBase, toHiragana, toKatakana } from '@/content/text';
 import { POS_LABEL, type Example, type ExampleSource, type Item } from '@/content/types';
-import { speechFor } from '@/engine/exercises';
+import { speechFor, type Step } from '@/engine/exercises';
 import { LEVEL_INFO } from '@/engine/levels';
 import { useSettings } from '@/state/settings';
 import { Card, Pill } from '@/ui/controls';
@@ -14,27 +13,13 @@ import { Ruby } from '@/ui/Ruby';
 import { radius, space, useColors } from '@/ui/theme';
 import { Txt } from '@/ui/Txt';
 
+import { FormLinks, InflectionSummary, RuleTable } from './InflectionViews';
+import { SpeakButton } from './SpeakButton';
+
 /** まな.ぶ → まな(ぶ) */
 export function kunDisplay(kun: string): string {
   const [stem, okurigana] = kun.split('.');
   return okurigana ? `${stem}(${okurigana})` : stem;
-}
-
-/** Small speaker button; hidden in silent mode. */
-export function SpeakButton({ text, size = 20 }: { text: string; size?: number }) {
-  const c = useColors();
-  const { sound, speechRate } = useSettings((s) => s.settings);
-  if (!sound || !text) return null;
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel="播放發音"
-      hitSlop={10}
-      onPress={() => void speak(text, speechRate)}
-      style={({ pressed }) => [styles.speak, { backgroundColor: c.primarySoft, opacity: pressed ? 0.6 : 1 }]}>
-      <Icon name="soundOn" size={size} color={c.primary} />
-    </Pressable>
-  );
 }
 
 function ExampleBlock({ example, furigana }: { example: Example; furigana: boolean }) {
@@ -272,6 +257,26 @@ export function ItemIntro({ item }: { item: Item }) {
               <Txt lang="ja">{item.form}</Txt>
             </Card>
           )}
+          {item.forms && <FormLinks forms={item.forms} />}
+          <Txt>{item.explain}</Txt>
+          {item.examples.map((ex) => (
+            <ExampleBlock key={ex.ja} example={ex} furigana={furigana} />
+          ))}
+        </View>
+      );
+    case 'inflection':
+      return (
+        <View style={styles.stack}>
+          <Pill label={`${item.kind === 'verb' ? '動詞變化' : '形容詞變化'} · ${level}`} icon="swap" />
+          <View style={{ gap: space.xs }}>
+            <Txt size={26} weight="700">
+              {item.title}
+            </Txt>
+            <Txt color="primary" weight="600">
+              {item.use}
+            </Txt>
+          </View>
+          <RuleTable rules={item.rules} form={item.form} />
           <Txt>{item.explain}</Txt>
           {item.examples.map((ex) => (
             <ExampleBlock key={ex.ja} example={ex} furigana={furigana} />
@@ -282,7 +287,7 @@ export function ItemIntro({ item }: { item: Item }) {
 }
 
 /** Compact answer card shown after a question (答案卡). */
-export function ItemSummary({ item, quizIndex }: { item: Item; quizIndex?: number }) {
+export function ItemSummary({ item, step }: { item: Item; step: Step }) {
   const { furigana } = useSettings((s) => s.settings);
   switch (item.type) {
     case 'kana':
@@ -336,7 +341,7 @@ export function ItemSummary({ item, quizIndex }: { item: Item; quizIndex?: numbe
         </View>
       );
     case 'grammar': {
-      const quiz = item.quizzes[quizIndex ?? 0];
+      const quiz = item.quizzes[typeof step.variant === 'number' ? step.variant : 0];
       return (
         <View style={{ gap: space.sm }}>
           <Txt lang="ja" size={20} weight="700">
@@ -357,9 +362,21 @@ export function ItemSummary({ item, quizIndex }: { item: Item; quizIndex?: numbe
               {quiz.zh && <Txt color="textMuted">{quiz.zh}</Txt>}
             </View>
           )}
+          {/* A wrong answer is often about the verb's form rather than the pattern: show how it attaches. */}
+          {item.form && (
+            <Txt variant="caption" color="textMuted">
+              接續：
+              <Txt variant="caption" color="textMuted" lang="ja">
+                {item.form}
+              </Txt>
+            </Txt>
+          )}
+          {item.forms && <FormLinks forms={item.forms} />}
         </View>
       );
     }
+    case 'inflection':
+      return <InflectionSummary item={item} step={step} />;
   }
 }
 
@@ -368,7 +385,6 @@ const styles = StyleSheet.create({
   hero: { alignItems: 'center', gap: space.xs, paddingVertical: space.sm },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   rowTop: { flexDirection: 'row', alignItems: 'flex-start', gap: space.sm },
-  speak: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   note: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.md },
   kanjiHero: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: space.lg },
   kanjiBox: { alignItems: 'center', borderWidth: 1, borderRadius: radius.lg, paddingHorizontal: space.xl, paddingBottom: space.sm },

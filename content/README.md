@@ -80,6 +80,32 @@ q: {会議|かいぎ}の{前|まえ}に{資料|しりょう}をコピーして�
   writing v1.
 * Ids (`@ n4-te-oku`) must never change once released; progress is keyed on them.
 
+* `forms:` (optional) names the verb and adjective forms the point is built on, e.g. `forms: verb.te adj.te`.
+  The build reads them from the `form:` line when it names one (て形, ない形, た形…), so write `forms:` only when
+  it doesn't. The lessons on those forms are taught before the grammar point, and its cards link to 變化表.
+
+## inflection/n5.txt … n1.txt (動詞・形容詞變化)
+
+```
+@ n5-te-nde
+form: te
+title: て形：む・ぶ・ぬ → んで
+use: 連接動作，或接〜てください、〜ています、〜てもいい等句型
+explain: む・ぶ・ぬ結尾的五段動詞變成「んで」。…
+rule: む → んで = 飲む
+ex: {本|ほん}を{読|よ}んでください。 = 請看書。
+words: 読む 遊ぶ 休む 飛ぶ
+q: {薬|くすり}を＿＿ください。 = 飲む: 飲んで | 飲みて | 飲んて | 飲って = 請吃藥。
+```
+
+* `form` is one of `INFLECT_FORMS` in `src/content/types.ts` (`group` is 動詞分類). Whether the lesson is about verbs
+  or adjectives follows from its words, so don't mix them.
+* Never write the conjugated forms in `rule:` or `words:`: `src/engine/inflect.ts` computes them, together with the
+  wrong options. Words must be in `content/vocab/` at the lesson's level or below.
+* `q:` is `sentence with one ＿＿ = dictionary form: answer | wrong | wrong | wrong = translation`. The answer has to be
+  exactly what the engine makes; the wrong options are up to you, and must be wrong in that sentence.
+* Order matters: lessons are taught from the top of N5 down.
+
 ## traps.tsv (漢字陷阱)
 
 `word · reading · level (N5–N1) · real Japanese meaning · what a Chinese reader would guess · example · translation`
@@ -96,7 +122,7 @@ display, just in the phone's fallback font: if you add Japanese text to the UI c
 
 ## Ids and learner progress
 
-Ids are built from the content (`v:<word>:<reading>`, `k:<kanji>`, `g:<id>`, `t:<word>`), so reordering
+Ids are built from the content (`v:<word>:<reading>`, `k:<kanji>`, `g:<id>`, `i:<id>`, `t:<word>`), so reordering
 lines or moving an item to another level keeps everyone's progress. Changing a word's spelling or reading
 creates a new item.
 

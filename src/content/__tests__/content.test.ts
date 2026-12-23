@@ -1,4 +1,14 @@
-import { ALL_ITEMS, getItem, ITEM_COUNTS, ITEMS_BY_TYPE, KANA_ITEMS } from '..';
+import {
+  ALL_ITEMS,
+  getItem,
+  GRAMMAR_ITEMS,
+  INFLECTION_ITEMS,
+  inflectionLessons,
+  ITEM_COUNTS,
+  ITEMS_BY_TYPE,
+  KANA_ITEMS,
+} from '..';
+import { inflect } from '../../engine/inflect';
 import { LEVEL_BANDS } from '../../engine/levels';
 import { parseRuby, rubyBase, rubyReading, toHiragana } from '../text';
 import { BLANK, LEVELS } from '../types';
@@ -57,6 +67,7 @@ describe('content bundle', () => {
         case 'trap':
           return [item.ruby, item.example?.ja ?? ''];
         case 'grammar':
+        case 'inflection':
           return [...item.examples.map((e) => e.ja), ...item.quizzes.map((q) => q.ja)];
         default:
           return [];
@@ -67,6 +78,29 @@ describe('content bundle', () => {
         if (!seg.ruby) expect(seg.text).not.toMatch(/[{}|]/);
       }
     }
+  });
+
+  it('has inflection quizzes whose answer is the asked form and whose other options are not', () => {
+    for (const item of INFLECTION_ITEMS) {
+      if (item.form !== 'group') expect(item.quizzes.length).toBeGreaterThan(0);
+      for (const quiz of item.quizzes) {
+        expect(quiz.ja.split(BLANK)).toHaveLength(2);
+        expect(quiz.zh).toBeTruthy();
+        expect(quiz.answer).toBe(inflect(quiz.word, item.form)!.word);
+        expect(new Set([quiz.answer, ...quiz.distractors]).size).toBe(4);
+      }
+    }
+  });
+
+  it('teaches every form a grammar point needs, no later than the grammar point', () => {
+    const needing = GRAMMAR_ITEMS.filter((g) => g.forms);
+    expect(needing.length).toBeGreaterThan(100);
+    for (const g of needing) {
+      for (const ref of g.forms!) {
+        expect(inflectionLessons(ref).some((i) => LEVELS.indexOf(i.level) <= LEVELS.indexOf(g.level))).toBe(true);
+      }
+    }
+    expect(needing.find((g) => g.id === 'g:n4-sasete-kudasai')?.forms).toEqual(['verb.te', 'verb.causative']);
   });
 
   it('gives every word an example sentence that uses it', () => {

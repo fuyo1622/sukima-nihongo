@@ -9,10 +9,10 @@
 export type Level = 'kana' | 'N5' | 'N4' | 'N3' | 'N2' | 'N1';
 export const LEVELS: readonly Level[] = ['kana', 'N5', 'N4', 'N3', 'N2', 'N1'];
 
-export type ItemType = 'kana' | 'vocab' | 'kanji' | 'grammar' | 'trap';
-export const ITEM_TYPES: readonly ItemType[] = ['kana', 'vocab', 'kanji', 'grammar', 'trap'];
+export type ItemType = 'kana' | 'vocab' | 'kanji' | 'grammar' | 'trap' | 'inflection';
+export const ITEM_TYPES: readonly ItemType[] = ['kana', 'vocab', 'kanji', 'grammar', 'trap', 'inflection'];
 
-/** Ability is tracked per skill. Trap (false-friend) items count toward vocab. */
+/** Ability is tracked per skill. Trap (false-friend) items count toward vocab; inflection counts toward none. */
 export type Skill = 'kana' | 'vocab' | 'kanji' | 'grammar';
 export const SKILLS: readonly Skill[] = ['kana', 'vocab', 'kanji', 'grammar'];
 
@@ -142,6 +142,58 @@ export interface GrammarItem extends ItemBase {
   explain: string;
   examples: Example[];
   quizzes: GrammarQuiz[];
+  /** Verb and adjective forms the pattern is built on; their lessons come first, and the cards link to them. */
+  forms?: FormRef[];
+}
+
+/** How a word changes its ending: the three verb types (する and 来る apart) and the two adjective types. */
+export type WordClass = 'godan' | 'ichidan' | 'suru' | 'kuru' | 'adj-i' | 'adj-na';
+
+export interface InflectWord {
+  /** Dictionary form (辭書形), with する for する verbs: `勉強する`. */
+  word: string;
+  reading: string;
+  cls: WordClass;
+  meaning: string;
+}
+
+/** Endings taught in 動詞・形容詞變化. `group` is the lesson on telling the verb types apart. */
+export const INFLECT_FORMS = [
+  'group', 'masu', 'tai', 'te', 'ta', 'nai', 'nakatta', 'attr', 'adv', 'potential', 'volitional', 'ba', 'tara',
+  'imperative', 'prohibitive', 'passive', 'causative', 'causativePassive', 'sou', 'sa', 'zu', 'chau', 'toku',
+  'nakya', 'stem', 'zaru', 'nu',
+] as const;
+export type InflectForm = (typeof INFLECT_FORMS)[number];
+export type InflectKind = 'verb' | 'adj';
+/** One form of verbs or of adjectives, e.g. `verb.te`. */
+export type FormRef = `${InflectKind}.${InflectForm}`;
+
+/** One line of a rule table: what changes, with sample words (their results are worked out by the engine). */
+export interface InflectRule {
+  text: string;
+  words: InflectWord[];
+}
+
+/** A sentence with a blank, asking for `word` in the form the sentence needs. */
+export interface InflectQuiz extends GrammarQuiz {
+  word: InflectWord;
+}
+
+/** 動詞・形容詞變化: how one group of words makes one form, e.g. the て形 of verbs ending in む・ぶ・ぬ. */
+export interface InflectionItem extends ItemBase {
+  type: 'inflection';
+  kind: InflectKind;
+  form: InflectForm;
+  title: string;
+  /** What the form is for. */
+  use: string;
+  explain: string;
+  rules: InflectRule[];
+  examples: Example[];
+  /** Words to practise on. */
+  words: InflectWord[];
+  /** Empty for the `group` lesson. */
+  quizzes: InflectQuiz[];
 }
 
 /** Same characters, different meaning in Japanese and Chinese (中日同形異義). */
@@ -157,6 +209,6 @@ export interface TrapItem extends ItemBase {
   example?: Example;
 }
 
-export type Item = KanaItem | VocabItem | KanjiItem | GrammarItem | TrapItem;
+export type Item = KanaItem | VocabItem | KanjiItem | GrammarItem | TrapItem | InflectionItem;
 
 export const BLANK = '＿＿';

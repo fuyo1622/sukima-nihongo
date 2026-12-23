@@ -134,6 +134,7 @@ export default function TodayScreen() {
           onPress={() => begin({ type: 'review' })}
         />
         <QuickAction icon="kana" title="五十音表" subtitle="查看與發音" onPress={() => router.push('/kana-chart')} />
+        <QuickAction icon="swap" title="動詞變化" subtitle="形容詞也在這裡" onPress={() => router.push('/inflection')} />
         <QuickAction
           icon="warning"
           title="漢字陷阱"

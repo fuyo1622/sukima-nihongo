@@ -54,6 +54,19 @@ describe('applyAnswer', () => {
     expect(p.days[dayKey(NOW)].answers).toBe(1);
   });
 
+  it('schedules inflection lessons without moving any ability', () => {
+    const start = emptyProgress(abilityForLevel('N3'));
+    const lesson = getItem('i:n5-te-tte')!;
+    const step = makeStep(lesson, 'inflect_form', 'check', 's1', mulberry32(1));
+    const missed = applyAnswer(start, step, { choice: null, correct: false, ms: 2000, at: NOW }, false, NOW);
+    expect(missed.cards[lesson.id].due).toBeLessThan(NOW + HOUR);
+    expect(missed.ability).toBe(start.ability);
+    // Extra drills on the same lesson count as answers, but the first answer has set the schedule.
+    const drilled = applyAnswer(missed, { ...step, role: 'drill' }, { choice: 0, correct: true, ms: 2000, at: NOW }, false, NOW);
+    expect(drilled.cards).toBe(missed.cards);
+    expect(drilled.days[dayKey(NOW)]).toMatchObject({ answers: 2, correct: 1, newItems: 1 });
+  });
+
   it('does not treat a very long answer as slow: the learner was probably interrupted', () => {
     const start = emptyProgress(abilityForLevel('N5'));
     const quick = applyAnswer(start, check, { choice: 0, correct: true, ms: 2000, at: NOW }, false, NOW);
