@@ -2,18 +2,18 @@ import { useEffect, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { speak } from '@/audio/speech';
-import { alignRuby, rubyBase } from '@/content/text';
-import { BLANK, POS_LABEL, type Item } from '@/content/types';
+import { alignRuby } from '@/content/text';
+import { POS_LABEL, type Item } from '@/content/types';
 import {
   inflectQuiz,
   inflectWord,
   instruction,
   LISTENING_KINDS,
-  speechFor,
   type ExerciseKind,
   type Step,
 } from '@/engine/exercises';
-import { formLabel, inflect } from '@/engine/inflect';
+import { formLabel } from '@/engine/inflect';
+import { speechFor, type Spoken } from '@/engine/spoken';
 import { useSettings } from '@/state/settings';
 import { Pill } from '@/ui/controls';
 import { Icon } from '@/ui/Icon';
@@ -21,32 +21,14 @@ import { Ruby } from '@/ui/Ruby';
 import { radius, space, useColors, type Lang } from '@/ui/theme';
 import { Txt } from '@/ui/Txt';
 
-/** What to pronounce once a question is answered. */
-export function answerSpeech(step: Step, item: Item): string {
-  if (item.type === 'grammar') {
-    const quiz = item.quizzes[typeof step.variant === 'number' ? step.variant : 0];
-    return quiz ? rubyBase(quiz.ja).replace(BLANK, quiz.answer) : speechFor(item);
-  }
-  if (item.type === 'inflection') {
-    if (step.kind === 'inflect_cloze') {
-      const quiz = inflectQuiz(item, step.variant);
-      return rubyBase(quiz.ja).replace(BLANK, quiz.answer);
-    }
-    const word = inflectWord(item, step.kind, step.variant);
-    return inflect(word, item.form)?.reading ?? word.reading;
-  }
-  if (step.kind === 'kanji_reading' && step.options && step.answer !== undefined) return step.options[step.answer];
-  return speechFor(item);
-}
-
-function ListenPrompt({ text }: { text: string }) {
+function ListenPrompt({ say }: { say: Spoken }) {
   const c = useColors();
   const rate = useSettings((s) => s.settings.speechRate);
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel="再聽一次"
-      onPress={() => void speak(text, rate)}
+      onPress={() => void speak(say, rate)}
       style={({ pressed }) => [styles.listen, { backgroundColor: c.primarySoft, borderColor: c.primary, opacity: pressed ? 0.7 : 1 }]}>
       <Icon name="soundOn" size={44} color={c.primary} />
       <Txt variant="caption" color="primary" weight="600">
@@ -78,7 +60,7 @@ export function QuestionPrompt({ step, item, kind, revealed }: { step: Step; ite
           <Ruby text={item.ruby} size={38} showRuby center />
         ) : null
       ) : (
-        <ListenPrompt text={speechFor(item)} />
+        <ListenPrompt say={speechFor(item)} />
       );
       break;
     case 'kana_read':

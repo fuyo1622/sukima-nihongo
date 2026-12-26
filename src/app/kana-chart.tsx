@@ -6,6 +6,7 @@ import { speak } from '@/audio/speech';
 import { KANA_ITEMS } from '@/content';
 import { DAKUTEN_ROWS, GOJUON_ROWS, YOON_ROWS } from '@/content/kana';
 import { toKatakana } from '@/content/text';
+import { spokenKana } from '@/engine/spoken';
 import { isMastered } from '@/engine/srs';
 import { useProgress } from '@/state/progress';
 import { useSettings } from '@/state/settings';
@@ -34,7 +35,7 @@ export default function KanaChartScreen() {
         key={key}
         accessibilityRole="button"
         accessibilityLabel={`${kana} ${item?.romaji ?? ''}`}
-        onPress={() => sound && void speak(kana, speechRate)}
+        onPress={() => sound && void speak(spokenKana(kana), speechRate)}
         style={({ pressed }) => [styles.cell, wide && styles.wide, { backgroundColor: bg, borderColor: c.border, opacity: pressed ? 0.6 : 1 }]}>
         <Txt lang="ja" size={wide ? 20 : 24}>
           {kana}

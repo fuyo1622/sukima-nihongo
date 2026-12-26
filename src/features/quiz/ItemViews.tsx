@@ -2,9 +2,10 @@ import * as WebBrowser from 'expo-web-browser';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { KANA_ITEMS } from '@/content';
-import { rubyBase, toHiragana, toKatakana } from '@/content/text';
+import { toHiragana, toKatakana } from '@/content/text';
 import { POS_LABEL, type Example, type ExampleSource, type Item } from '@/content/types';
-import { speechFor, type Step } from '@/engine/exercises';
+import type { Step } from '@/engine/exercises';
+import { speechFor, spokenQuiz, spokenSentence, spokenWord } from '@/engine/spoken';
 import { LEVEL_INFO } from '@/engine/levels';
 import { useSettings } from '@/state/settings';
 import { Card, Pill } from '@/ui/controls';
@@ -29,7 +30,7 @@ function ExampleBlock({ example, furigana }: { example: Example; furigana: boole
         <View style={{ flex: 1 }}>
           <Ruby text={example.ja} size={18} showRuby={furigana} />
         </View>
-        <SpeakButton text={rubyBase(example.ja)} size={16} />
+        <SpeakButton say={spokenSentence(example.ja)} size={16} />
       </View>
       <Txt color="textMuted">{example.zh}</Txt>
       {example.source && <SourceCredit source={example.source} />}
@@ -85,7 +86,7 @@ export function ItemIntro({ item }: { item: Item }) {
               <Txt lang="latin" size={32} weight="700" color="primary">
                 {item.romaji}
               </Txt>
-              <SpeakButton text={item.kana} />
+              <SpeakButton say={speechFor(item)} />
             </View>
           </View>
           {item.origin && (
@@ -127,7 +128,7 @@ export function ItemIntro({ item }: { item: Item }) {
                   {item.reading}
                 </Txt>
               )}
-              <SpeakButton text={speechFor(item)} />
+              <SpeakButton say={speechFor(item)} />
             </View>
           </View>
           {item.type === 'trap' ? (
@@ -229,7 +230,7 @@ export function ItemIntro({ item }: { item: Item }) {
                   <Txt style={{ flex: 1 }} color="textMuted">
                     {w.meaning}
                   </Txt>
-                  <SpeakButton text={w.reading} size={16} />
+                  <SpeakButton say={spokenWord(w.word, w.reading)} size={16} />
                 </View>
               ))}
             </Card>
@@ -299,7 +300,7 @@ export function ItemSummary({ item, step }: { item: Item; step: Step }) {
           <Txt lang="latin" size={24} weight="700" color="primary" style={{ flex: 1 }}>
             {item.romaji}
           </Txt>
-          <SpeakButton text={item.kana} />
+          <SpeakButton say={speechFor(item)} />
         </View>
       );
     case 'vocab':
@@ -310,7 +311,7 @@ export function ItemSummary({ item, step }: { item: Item; step: Step }) {
             <View style={{ flex: 1 }}>
               <Ruby text={item.ruby} size={26} showRuby />
             </View>
-            <SpeakButton text={speechFor(item)} />
+            <SpeakButton say={speechFor(item)} />
           </View>
           <Txt size={18} weight="600">
             {item.meaning}
@@ -337,7 +338,7 @@ export function ItemSummary({ item, step }: { item: Item; step: Step }) {
               {[...item.on, ...item.kun.map(kunDisplay)].join('・')}
             </Txt>
           </View>
-          <SpeakButton text={speechFor(item)} />
+          <SpeakButton say={speechFor(item)} />
         </View>
       );
     case 'grammar': {
@@ -357,7 +358,7 @@ export function ItemSummary({ item, step }: { item: Item; step: Step }) {
                 <View style={{ flex: 1 }}>
                   <Ruby text={quiz.ja} fill={quiz.answer} size={18} showRuby={furigana} />
                 </View>
-                <SpeakButton text={rubyBase(quiz.ja).replace('＿＿', quiz.answer)} size={16} />
+                <SpeakButton say={spokenQuiz(quiz)} size={16} />
               </View>
               {quiz.zh && <Txt color="textMuted">{quiz.zh}</Txt>}
             </View>

@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { prepareSpeech } from '@/audio/speech';
 import { TRAP_ITEMS } from '@/content';
 import { overallLevel } from '@/engine/adaptive';
 import { inKanaStage } from '@/engine/blockBuilder';
@@ -88,7 +89,14 @@ export default function TodayScreen() {
           <Txt variant="title">繼續上次的小節</Txt>
           <Txt color="textMuted">還剩 {remainingSteps(resumable)} 題 · 每答一題都會自動儲存</Txt>
           <ProgressBar value={resumable.index / resumable.steps.length} />
-          <Button label="繼續" icon="play" onPress={() => router.push('/session')} />
+          <Button
+            label="繼續"
+            icon="play"
+            onPress={() => {
+              if (settings.sound) prepareSpeech();
+              router.push('/session');
+            }}
+          />
           <Button variant="ghost" size="sm" label="改開始新的小節" onPress={() => begin({ type: 'smart' })} />
         </Card>
       ) : (

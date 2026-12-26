@@ -9,7 +9,7 @@ import { BlockComplete } from '@/features/session/BlockComplete';
 import { IntroStep } from '@/features/session/IntroStep';
 import { QuestionStep } from '@/features/session/QuestionStep';
 import { SessionHeader } from '@/features/session/SessionParts';
-import { closeSession, nextStep } from '@/state/actions';
+import { closeSession, fetchUpcomingClips, nextStep } from '@/state/actions';
 import { useSession } from '@/state/session';
 import { ModalScreen } from '@/ui/controls';
 import { MAX_WIDTH } from '@/ui/theme';
@@ -45,6 +45,9 @@ export default function SessionScreen() {
   }, [step, item]);
 
   useEffect(() => stopSpeaking, []);
+
+  // For a new block, and after a finished one.
+  useEffect(fetchUpcomingClips, [session?.id, complete]);
 
   if (!session) return <Redirect href="/" />;
 

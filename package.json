@@ -11,6 +11,7 @@
     "expo-build-properties": "~57.0.22",
     "expo-constants": "~57.0.19",
     "expo-device": "~57.0.2",
+    "expo-file-system": "~57.0.7",
     "expo-font": "~57.0.4",
     "expo-glass-effect": "~57.0.4",
     "expo-haptics": "~57.0.3",
@@ -59,6 +60,7 @@
     "typecheck": "tsc --noEmit",
     "test": "jest",
     "build:content": "tsx scripts/build-content.ts",
+    "build:audio": "tsx scripts/build-audio.ts",
     "examples": "tsx scripts/import-examples.ts"
   },
   "jest": {

@@ -1,10 +1,11 @@
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { alignRuby, rubyBase } from '@/content/text';
-import { BLANK, type FormRef, type InflectForm, type InflectionItem, type InflectRule, type InflectWord } from '@/content/types';
+import { alignRuby } from '@/content/text';
+import type { FormRef, InflectForm, InflectionItem, InflectRule, InflectWord } from '@/content/types';
 import { inflectQuiz, inflectWord, type Step } from '@/engine/exercises';
 import { CLASS_LABEL, endingChange, formName, inflect, inflectedRuby, parseFormRef, ruleFor } from '@/engine/inflect';
+import { spokenInflectQuiz, spokenWord } from '@/engine/spoken';
 import { useSettings } from '@/state/settings';
 import { Card, Pill } from '@/ui/controls';
 import { Icon } from '@/ui/Icon';
@@ -28,7 +29,7 @@ export function InflectedPair({ word, form, size = 20 }: { word: InflectWord; fo
         </View>
         <Ruby text={inflectedRuby(result)} size={size} bold />
       </View>
-      <SpeakButton text={result.reading} size={16} />
+      <SpeakButton say={spokenWord(result.word, result.reading)} size={16} />
     </View>
   );
 }
@@ -102,7 +103,7 @@ export function InflectionSummary({ item, step }: { item: InflectionItem; step: 
             <View style={{ flex: 1 }}>
               <Ruby text={quiz.ja} fill={quiz.answer} size={18} showRuby={furigana} />
             </View>
-            <SpeakButton text={rubyBase(quiz.ja).replace(BLANK, quiz.answer)} size={16} />
+            <SpeakButton say={spokenInflectQuiz(quiz, item.form)} size={16} />
           </View>
           {quiz.zh && <Txt color="textMuted">{quiz.zh}</Txt>}
         </View>
@@ -110,7 +111,7 @@ export function InflectionSummary({ item, step }: { item: InflectionItem; step: 
       {item.form === 'group' ? (
         <View style={styles.pair}>
           <Ruby text={alignRuby(word.word, word.reading)} size={24} />
-          <SpeakButton text={word.reading} />
+          <SpeakButton say={spokenWord(word.word, word.reading)} />
         </View>
       ) : (
         <InflectedPair word={word} form={item.form} size={24} />

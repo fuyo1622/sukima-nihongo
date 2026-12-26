@@ -1,7 +1,9 @@
 import { router } from 'expo-router';
 
+import { prepareSpeech } from '@/audio/speech';
 import type { BlockMode } from '@/engine/blockBuilder';
 import { notify } from '@/lib/confirm';
+import { useSettings } from '@/state/settings';
 import { startBlock } from '@/state/actions';
 
 /**
@@ -10,6 +12,7 @@ import { startBlock } from '@/state/actions';
  */
 export function beginBlock(mode: BlockMode, { replace = false } = {}): void {
   if (startBlock(mode)) {
+    if (useSettings.getState().settings.sound) prepareSpeech();
     if (replace) router.replace('/session');
     else router.push('/session');
     return;

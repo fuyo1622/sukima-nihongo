@@ -52,7 +52,9 @@ Docs: https://docs.expo.dev/eas/index.md
   bundled Noto Sans JP subset; it has separate Regular/Bold families, so never set `fontWeight` on it
   directly. New Japanese UI strings go in `UI_JAPANESE` in `scripts/build-content.ts`, then
   `npm run build:content` regenerates the subset.
-- Speech goes through `src/audio/speech.ts`, which picks a Japanese voice and never falls back to the
-  phone's default (Chinese) voice; screens read voice availability from `src/state/voice.ts`.
+- Speech goes through `src/audio/speech.ts` with a `Spoken` from `src/engine/spoken.ts`: it plays the recorded
+  clip (`public/audio/`, made by `scripts/build-audio.ts`, see `content/README.md`) or else picks a Japanese
+  voice on the phone, and never falls back to the phone's default (Chinese) voice; screens read voice
+  availability from `src/state/voice.ts`.
 - Android back button: full-screen flows handle it with `BackHandler` inside `useFocusEffect`.
 - Run `npm test`, `npm run typecheck` and `npm run lint` before declaring a task done.

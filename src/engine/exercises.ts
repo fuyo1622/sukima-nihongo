@@ -1,6 +1,6 @@
 import { KANA_ITEMS, KANJI_ITEMS, TRAP_ITEMS, VOCAB_ITEMS } from '../content';
 import { CONFUSABLE_KANA } from '../content/kana';
-import { hasKanji, isKatakana, kunPlain, rubyBase, toKatakana } from '../content/text';
+import { hasKanji, isKatakana, kunPlain, toKatakana } from '../content/text';
 import {
   LEVELS,
   type InflectionItem,
@@ -452,24 +452,4 @@ export function reshuffled(step: Step, id: string, rng: Rng): Step {
   const correct = step.options[step.answer];
   const options = step.kind === 'inflect_group' ? step.options : shuffle(step.options, rng);
   return { ...step, id, role: 'retry', options, answer: options.indexOf(correct) };
-}
-
-/**
- * What to pronounce for an item. Words are spoken from their kana reading so the speech
- * engine cannot misread the kanji; sentences keep their kanji so particles sound natural.
- */
-export function speechFor(item: Item): string {
-  switch (item.type) {
-    case 'kana':
-      return item.kana;
-    case 'vocab':
-    case 'trap':
-      return item.reading;
-    case 'kanji':
-      return item.words[0]?.reading ?? item.on[0] ?? kunPlain(item.kun[0] ?? item.kanji);
-    case 'grammar':
-      return rubyBase(item.examples[0]?.ja ?? item.pattern);
-    case 'inflection':
-      return rubyBase(item.examples[0]?.ja ?? '');
-  }
 }

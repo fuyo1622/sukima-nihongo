@@ -1,8 +1,9 @@
 import { create } from 'zustand';
 
 /**
- * Whether the phone can speak Japanese. Not saved: it is checked again on every launch.
- * 'missing': no usable Japanese voice, so sound mode swaps listening questions for silent ones.
+ * Whether Japanese can be heard right now. Not saved: it is checked again on every launch.
+ * 'missing': something had no recording to play and the phone has no usable Japanese voice either, so sound
+ * mode swaps listening questions for silent ones until a recording plays again.
  */
 export type VoiceStatus = 'unknown' | 'ready' | 'missing';
 

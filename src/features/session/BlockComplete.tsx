@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
+import { prepareSpeech } from '@/audio/speech';
 import type { BlockFeedback } from '@/engine/adaptive';
 import { currentStreak, dayKey } from '@/engine/progress';
 import { summarize, type Session } from '@/engine/session';
@@ -36,7 +37,7 @@ function Stat({ value, label }: { value: string; label: string }) {
 export function BlockComplete({ session, onHome }: { session: Session; onHome: () => void }) {
   const c = useColors();
   const days = useProgress((s) => s.data.days);
-  const dailyGoal = useSettings((s) => s.settings.dailyGoal);
+  const { dailyGoal, sound } = useSettings((s) => s.settings);
   const [now] = useState(() => Date.now());
   const summary = summarize(session);
   const pct = Math.round(summary.accuracy * 100);
@@ -44,6 +45,7 @@ export function BlockComplete({ session, onHome }: { session: Session; onHome: (
   const streak = currentStreak(days, now);
 
   const again = () => {
+    if (sound) prepareSpeech();
     if (!startBlock(session.mode)) notify('這個範圍已經學完了', '回首頁選擇其他內容，或到「課程」換一個程度。');
   };
 

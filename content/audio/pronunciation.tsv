@@ -1,0 +1,27 @@
+# Pronunciations set by hand, for npm run build:audio (see content/README.md).
+# Text as the app writes it (ruby notation) <TAB> kana as it sounds, with ' after the last high mora and / between
+# phrases. A word that never drops gets ' at its end.
+は	ハ'
+へ	ヘ'
+さつ	サ'ツ
+{五分|ごふん}	ゴ'フン
+{半分|はんぶん}	ハンブ'ン
+お{姉|ねえ}さん	オネ'エサン
+おかえりなさい	オカエリナサ'イ
+もう	モ'オ
+{朝|あさ}ご{飯|はん}	アサゴ'ハン
+{男|おとこ}の{人|ひと}	オトコノヒト'
+{女|おんな}の{人|ひと}	オンナノヒト'
+{生物|なまもの}	ナマ'モノ
+{分別|ふんべつ}	フ'ンベツ
+いとなむ	イトナ'ム
+{勉強|べんきょう}できる	ベンキョオデキ'ル
+{運転|うんてん}できる	ウンテンデキ'ル
+{予約|よやく}できる	ヨヤクデキ'ル
+{元気|げんき}そう	ゲンキソ'オ
+{便利|べんり}そう	ベンリソ'オ
+{親切|しんせつ}そう	シンセツソ'オ
+{暇|ひま}そう	ヒマソオ'
+{真面目|まじめ}そう	マジメソオ'
+{大変|たいへん}そう	タイヘンソオ'
+はてる	ハテ'ル

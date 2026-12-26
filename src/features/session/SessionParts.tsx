@@ -24,7 +24,7 @@ export function SoundToggle() {
       accessibilityRole="switch"
       accessibilityState={{ checked: sound }}
       accessibilityLabel={
-        noVoice ? '有聲模式，但找不到日文語音，點一下切換成靜音' : sound ? '有聲模式，點一下切換成靜音' : '靜音模式，點一下切換成有聲'
+        noVoice ? '有聲模式，但現在播不出發音，點一下切換成靜音' : sound ? '有聲模式，點一下切換成靜音' : '靜音模式，點一下切換成有聲'
       }
       hitSlop={8}
       onPress={() => {

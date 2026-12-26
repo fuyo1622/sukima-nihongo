@@ -3,7 +3,7 @@ import { ScrollView, StyleSheet } from 'react-native';
 
 import { speak, stopSpeaking } from '@/audio/speech';
 import type { Item } from '@/content/types';
-import { speechFor } from '@/engine/exercises';
+import { speechFor } from '@/engine/spoken';
 import { ItemIntro } from '@/features/quiz/ItemViews';
 import { finishIntro } from '@/state/actions';
 import { useSettings } from '@/state/settings';

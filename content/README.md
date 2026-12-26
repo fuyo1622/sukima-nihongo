@@ -110,6 +110,29 @@ q: {薬|くすり}を＿＿ください。 = 飲む: 飲んで | 飲みて | 飲
 
 `word · reading · level (N5–N1) · real Japanese meaning · what a Chinese reader would guess · example · translation`
 
+## Recorded pronunciation
+
+Everything the app says is a clip in `public/audio/`, listed in `src/content/data/audio.json`. The clips are
+made with [AivisSpeech Engine](https://github.com/Aivis-Project/AivisSpeech-Engine) and its voice morioki
+(licence ACML 1.0). After changing words, readings or sentences:
+
+1. Start the engine on your computer (`run.exe --host 127.0.0.1 --port 10101`, with morioki installed) and
+   run `npm run build:audio check`. It compares how the engine reads each text with the furigana, spells out
+   words it gets wrong, and writes what still needs recording, `make-clips.ipynb` and `report.tsv` to
+   `content/.cache/audio/`.
+2. Look at the `WRONG` and `changed` lines of `report.tsv`. A wrong reading in the content is fixed there; a
+   wrong accent goes in `audio/pronunciation.tsv` (`text in ruby notation · how to say it`, in the engine's
+   kana notation: `'` after the accented mora, `/` between phrases).
+3. Make the recordings. For a few: `npm run build:audio record` (some seconds each). For many: open
+   `make-clips.ipynb` in [Google Colab](https://colab.research.google.com/), choose a T4 GPU, run all cells,
+   and unpack the `sukima-clips.zip` it downloads into `content/.cache/audio/raw/`. All 8,500 took an hour.
+4. `npm run build:audio encode` trims them, evens out the loudness and writes the MP3 files and the list.
+   Clips no text uses any more are deleted.
+
+A clip's name comes from its text including the furigana, so 橋 and 箸 have different ones, and the last
+three characters come from the sound itself, so phones download a clip again when it was re-recorded. Texts
+without a clip are spoken by the phone's own voice.
+
 ## Android font subset
 
 Android phones set to Chinese would draw Japanese kanji in Chinese glyph forms, so the app bundles Noto Sans

@@ -40,7 +40,7 @@ Contents: [1 Users](#1-users-and-contexts) · [2 Principles](#2-design-principle
 | Standing on the MRT/bus | One hand; interrupted at every stop (every 2–3 min); may have no earphones | 1–5 min blocks; auto-save after every answer; answers in the thumb zone; **silent mode** |
 | Earphones in | Can listen, but the phone's ring/silent switch is often on | **Sound mode** plays even in silent mode (explicit in-app choice) and mixes with the user's music |
 | Eating | One hand, divided attention | Taps only (no typing), large targets, optional auto-advance on correct answers |
-| Underground, no signal | Offline | All content bundled; on-device text-to-speech |
+| Underground, no signal | Offline | All content bundled; pronunciation downloaded ahead and kept, with the phone's own voice as backup |
 | Night commute | Dark carriage | Full dark mode |
 | Short, unpredictable gaps | Unknown time budget | Choose 1 / 3 / 5 minutes on the home screen, one tap to start or resume |
 
@@ -131,16 +131,26 @@ many kanji words (学生, 電話, 野菜…) are familiar in meaning, so they ca
 | Already-built listening question | shown as audio | shown as its **silent twin** with the same options |
 
 * The toggle is one tap away on every learning screen (header chip 🔊有聲 / 🔇靜音), on Today, and in 我的.
-* Speech uses the phone's own Japanese voice (AVSpeechSynthesizer on iOS, the system TTS engine on
-  Android), so it works offline. Enhanced and on-device voices are preferred over network ones.
-* **No Japanese voice** (possible on Android, where voice data is downloaded per language): the app never
-  falls back to the default voice, which on a Taiwanese phone would read 日本 in Mandarin. Instead the
-  header chip shows ⚠ 無語音, 今天 and 我的 explain how to install a voice (Android: a button opens the
-  text-to-speech settings), and sound mode behaves like silent mode for questions until a voice works.
-  The check runs at launch and whenever the app returns to the foreground.
+* **Everything the app says is a recorded clip**, made with AivisSpeech and its AI voice morioki (a
+  woman's voice; licence ACML 1.0, which allows use in apps). Phone voices sounded robotic, differed from
+  phone to phone, and got the pitch accent of words read from kana wrong (橋 and 箸 are both はし). How the
+  clips are made and checked: [content/README.md](../content/README.md#recorded-pronunciation).
+* About 8,500 clips are too many to bundle, so the app downloads them from the website and keeps them:
+  the open block first, then reviews due in the next two days and the next new items. This happens at
+  launch, on returning to the app, and when a block starts or ends. A clip not there yet is downloaded
+  when it is needed.
+* **Backup voice.** Without a clip (offline and never downloaded, or none recorded) and after a 2-second
+  wait, the phone's own Japanese voice speaks (AVSpeechSynthesizer on iOS, the system TTS engine on
+  Android). Enhanced and on-device voices are preferred over network ones and Apple's robotic Eloquence
+  voices.
+* **Nothing to play**: with no clip and no Japanese voice either, the app never falls back to the default
+  voice, which on a Taiwanese phone would read 日本 in Mandarin. Instead the header chip shows ⚠ 無語音,
+  今天 and 我的 explain what to do (get online, or install a voice; on Android a button opens the
+  text-to-speech settings), and sound mode behaves like silent mode for questions until a clip plays
+  again or the app returns to the foreground.
 * In sound mode the audio session is set to play even with the ring/silent switch on (the in-app choice
   wins) and to **mix** with music or podcasts instead of stopping them.
-* Words are spoken from their **kana reading** so the speech engine cannot misread kanji (今日 → きょう);
+* The backup voice reads words from their **kana reading** so it cannot misread kanji (今日 → きょう);
   sentences keep their kanji so particles like は/へ are pronounced naturally.
 
 ## 4. Exercise types
@@ -432,7 +442,7 @@ layout pass, reduced-motion setting.
 | State | Zustand stores | Small, explicit, works with the React Compiler |
 | Persistence | AsyncStorage, sharded | Simple and offline; writes are coalesced per key |
 | Scheduling | ts-fsrs 5 | State-of-the-art spaced repetition, MIT |
-| Speech | expo-speech (+ expo-audio session) | On-device, offline Japanese TTS |
+| Speech | Recorded clips (AivisSpeech) played with expo-audio, or one `<audio>` element on the web; kept with expo-file-system / Cache Storage; expo-speech as backup | The same natural voice and correct accents on every phone |
 | Haptics / icons | expo-haptics, expo-symbols (SF Symbols on iOS, Material Symbols on Android) | Native feel |
 | Fonts | System fonts on iOS; Noto Sans JP subset on Android (expo-font) | Japanese glyph forms on every phone |
 | Tests | Jest (jest-expo) | Engine and content are pure TypeScript |
@@ -446,11 +456,12 @@ src/ui/             theme tokens, fonts, Txt, Ruby (furigana), controls, icons, 
 src/state/          zustand stores (settings, progress, session, voice) · actions · storage · hooks
 src/engine/         PURE LOGIC, unit-tested: blockBuilder · exercises · inflect · srs · adaptive · session · progress · placement · levels
 src/content/        types · kana table · text/ruby helpers · registry · data/*.json (generated)
-src/audio/          speech (voice selection and fallback, audio session)
+src/audio/          speech (clip first, then the phone's voice) · clips (lookup, downloading ahead) · clipStore, clipPlayer (native + web)
 src/lib/            haptics, confirm dialogs
 content/            human-editable sources (TSV / txt)
 assets/fonts/       Noto Sans JP subset (generated)
-scripts/            build-content.ts (content + font subset)
+scripts/            build-content.ts (content + font subset) · build-audio.ts (recorded pronunciation)
+public/audio/       the clips (generated)
 ```
 
 Platform differences stay at the edges: `*.android.ts` / `*.web.tsx` files (fonts, tab bar) and a few
@@ -482,7 +493,8 @@ bytecode plus 1.5 MB of Japanese fonts; mid-range Android phones still need to b
 
 * `npm test` covers content integrity, conjugation of every word group and form, furigana alignment, distractor validity across all levels,
   block composition, test-out, retries, resume after serialization, FSRS grading, ability updates,
-  streaks, placement, and voice choice/fallback on Android and iOS (against a fake TTS engine).
+  streaks, placement, the recorded clips (every text a question can say has a name, download, playback,
+  fallback) and voice choice on Android and iOS (against a fake TTS engine).
 * `npm run typecheck`, `npm run lint` and `npx expo-doctor` are clean; `npx expo export --platform android`
   bundles, and the generated Android manifest was checked with `npx expo config --type introspect`.
 * The web build (`npm run web`) was used to click through every flow: onboarding, kana stage, N5/N1
@@ -520,14 +532,16 @@ bytecode plus 1.5 MB of Japanese fonts; mid-range Android phones still need to b
 | Edge-to-edge | Always on (Expo enables it on every Android version); tab screens pad for the status bar and draw a background-coloured scrim behind it; the root window colour follows light/dark so screen transitions don't flash white in dark mode |
 | Back | Hardware back / back gesture handled per screen (§7.1); predictive back is off until those screens are adapted |
 | Touch feedback | Material ripple on buttons and answer options |
-| Speech | Locale passed as `ja` (expo-speech's Android locale parsing), on-device voices first, next voice on error, no playback without a Japanese voice (§3.4) |
+| Backup speech | Locale passed as `ja` (expo-speech's Android locale parsing), on-device voices first, next voice on error, no playback without a Japanese voice (§3.4) |
 | Permissions | Only INTERNET, VIBRATE and MODIFY_AUDIO_SETTINGS (no prompts); storage and overlay permissions from the template are removed |
 | Backup | Android Auto Backup is left on, so progress follows the learner to a new phone through their Google backup. Android reports every share sheet as shared, even a closed one, so 備份學習紀錄 asks whether the backup was kept before recording its date |
 
 ## 9. Privacy and data
 
-v1 has no account, no analytics and no network calls of its own; all progress stays on the device and in
-the phone's own backup (iCloud / Google). Resetting in 我的 → 重設所有學習紀錄 deletes everything. Sync and
+v1 has no account and no analytics; all progress stays on the device and in the phone's own backup
+(iCloud / Google). The app only downloads from its own website and GitHub (pronunciation clips, whether a
+newer version exists) and sends nothing about the learner, although which clips are requested does show the
+web host which words are coming up. Resetting in 我的 → 重設所有學習紀錄 deletes everything. Sync and
 analytics (§11) would be opt-in and documented in the App Store privacy label and the Google Play data
 safety form.
 
@@ -555,7 +569,7 @@ Measured with opt-in analytics in a later version:
 |---|---|
 | **v1.0 (this build)** | Everything above on iOS and Android: kana → N1 content, micro-blocks with resume, sound/silent, FSRS, adaptive difficulty, placement, 漢字陷阱, 五十音表, dark mode |
 | v1.1 | 🎧 **耳朵模式 (hands-free audio)**: word → pause → meaning → example, with lock-screen controls and background audio for walking/driving · commute-time reminders (expo-notifications) · Home Screen & Lock Screen widgets on iOS, home-screen widgets on Android (今日一字, streak) · predictive back on Android · 音讀規則 module (Chinese → on'yomi correspondences, e.g. -ng → ウ/イ, 入聲 -k → ク/キ, especially helpful for Taiwanese/Cantonese speakers) · sentence-ordering exercise (並べ替え) |
-| v1.2 | Full N3–N1 vocabulary and kanji via the content pipeline · recorded or neural audio for N3+ listening (also removes the dependence on installed voices) · reading passages (読解) · level-graded daily news ([feasibility](NEWS_FEASIBILITY.md)) · pitch-accent display |
+| v1.2 | Full N3–N1 vocabulary and kanji via the content pipeline · reading passages (読解) · level-graded daily news ([feasibility](NEWS_FEASIBILITY.md)) · pitch-accent display |
 | v2 | Speaking practice with speech recognition · accounts and cross-device sync (iPhone ↔ Android) · shareable decks · optional subscription for N3–N1 |
 
 ## 12. Risks and open questions
@@ -564,8 +578,8 @@ Measured with opt-in analytics in a later version:
 |---|---|
 | Content accuracy: v1 content was written with AI assistance | Build-time validation plus unambiguous-quiz review; **native-speaker/teacher review before public release**; in-app 「回報錯誤」 button (v1.1) |
 | JLPT lists are unofficial | Present levels as 「大約」; keep ids stable so regrading a level only changes difficulty |
-| TTS quality for advanced listening | Enhanced voice auto-selection now; recorded/neural audio for N3+ (v1.2) |
-| Android phones without Japanese voice data, and OEM TTS engines that behave differently | Detect and explain (§3.4), fall back between voices, silent questions meanwhile; test on Samsung (Samsung TTS) and Pixel (Google TTS) before release; bundled audio in v1.2 |
+| Mistakes in synthesized pronunciation | Every reading is checked against the furigana before recording, N5 word accents were reviewed by eye, and corrections go in `content/audio/pronunciation.tsv`; accents of N4–N1 words still need a review against an accent dictionary |
+| Android phones without Japanese voice data, and OEM TTS engines that behave differently | Detect and explain (§3.4), fall back between voices, silent questions meanwhile; matters only without a recorded clip; test on Samsung (Samsung TTS) and Pixel (Google TTS) before release |
 | Android not yet run on real hardware (each APK is walked through on an emulator in CI) | Before release: the APK on 2–3 phones (small screen, large font setting, 3-button navigation, dark mode, Samsung and Pixel) |
 | Data licensing when importing open data | Keep imported sources and attributions separate; CC BY-SA content stays share-alike |
 | Expo Go limits (widgets, background audio need native code Expo Go lacks) | The APK is a full native build, so v1.1 features can ship in it; Expo Go stays for quick checks, development builds for native debugging |

@@ -10,7 +10,7 @@ import { AppState, Platform } from 'react-native';
 
 import { checkVoices } from '@/audio/speech';
 import { appBuild, keepStorage } from '@/lib/appBuild';
-import { hydrateStores } from '@/state/actions';
+import { fetchUpcomingClips, hydrateStores } from '@/state/actions';
 import { noteBuild } from '@/state/appUpdate';
 import { useSettings } from '@/state/settings';
 import { FONT_ASSETS } from '@/ui/fonts';
@@ -43,13 +43,17 @@ export default function RootLayout() {
     if (fontError) console.warn('could not load fonts', fontError);
   }, [fontError]);
 
-  // Find out early whether the phone can speak Japanese, and look again when the learner comes
-  // back from installing a voice in system settings.
+  // Get sound ready early: download the next recordings, and find out whether the phone can speak Japanese
+  // where there are none. Again when the learner comes back, perhaps online by now or with a new voice.
   useEffect(() => {
     if (!hydrated || !sound) return;
-    void checkVoices();
+    const prepare = () => {
+      void checkVoices();
+      fetchUpcomingClips();
+    };
+    prepare();
     const sub = AppState.addEventListener('change', (state) => {
-      if (state === 'active') void checkVoices();
+      if (state === 'active') prepare();
     });
     return () => sub.remove();
   }, [hydrated, sound]);

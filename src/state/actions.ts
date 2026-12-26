@@ -1,9 +1,11 @@
 /**
  * User actions that touch more than one store. Screens call these; the engine does the math.
  */
+import { fetchClips } from '@/audio/clips';
+import { getItem } from '@/content';
 import type { Level } from '@/content/types';
 import { abilityForLevel, abilityFromTheta, type BlockFeedback } from '@/engine/adaptive';
-import { BLOCK_SIZES, buildBlock, type BlockMode } from '@/engine/blockBuilder';
+import { BLOCK_SIZES, buildBlock, upcomingItems, type BlockMode, type BuildInput } from '@/engine/blockBuilder';
 import { applyAnswer, completeBlock, giveFeedback } from '@/engine/progress';
 import { randomId } from '@/engine/random';
 import {
@@ -16,18 +18,17 @@ import {
   testOut,
   type Session,
 } from '@/engine/session';
+import { allSpeech } from '@/engine/spoken';
 
 import { useProgress } from './progress';
 import { useSession } from './session';
 import { useSettings, type BlockMinutes } from './settings';
 import { useVoice } from './voice';
 
-/** Builds a new block and makes it the current session. Returns false when there is nothing to study. */
-export function startBlock(mode: BlockMode, minutes?: BlockMinutes): boolean {
+function blockInput(mode: BlockMode, now: number, minutes?: BlockMinutes): BuildInput {
   const { settings } = useSettings.getState();
   const { data } = useProgress.getState();
-  const now = Date.now();
-  const steps = buildBlock({
+  return {
     mode,
     size: BLOCK_SIZES[minutes ?? settings.blockMinutes],
     now,
@@ -38,10 +39,28 @@ export function startBlock(mode: BlockMode, minutes?: BlockMinutes): boolean {
     manualLevel: settings.manualLevel,
     focus: settings.focus,
     rng: Math.random,
-  });
+  };
+}
+
+/** Builds a new block and makes it the current session. Returns false when there is nothing to study. */
+export function startBlock(mode: BlockMode, minutes?: BlockMinutes): boolean {
+  const now = Date.now();
+  const steps = buildBlock(blockInput(mode, now, minutes));
   if (steps.length === 0) return false;
   useSession.getState().set(createSession(randomId(), mode, steps, now));
   return true;
+}
+
+/**
+ * Downloads the recordings the learner is about to need: the rest of the open block first, then what comes
+ * up in the next days. They stay on the phone, so lessons keep their sound without a connection.
+ */
+export function fetchUpcomingClips(): void {
+  if (!useSettings.getState().settings.sound) return;
+  const session = useSession.getState().session;
+  const open = session ? session.steps.slice(session.index).flatMap((step) => getItem(step.itemId) ?? []) : [];
+  const next = upcomingItems(blockInput({ type: 'smart' }, Date.now()));
+  void fetchClips([...open, ...next].flatMap(allSpeech));
 }
 
 /** Answers the current quiz step. `choice` null means "不知道". Returns whether it was correct. */

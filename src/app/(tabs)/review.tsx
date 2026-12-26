@@ -2,7 +2,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { speak } from '@/audio/speech';
 import type { Item } from '@/content/types';
-import { speechFor } from '@/engine/exercises';
+import { speechFor } from '@/engine/spoken';
 import { dueCount, recentAccuracy, weakItems } from '@/engine/progress';
 import { daysLater, isMastered } from '@/engine/srs';
 import { beginBlock } from '@/features/beginBlock';

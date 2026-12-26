@@ -185,6 +185,14 @@ export function pickNewItems(input: BuildInput, count: number): Item[] {
   return picked;
 }
 
+const DAY = 86_400_000;
+
+/** What the learner will probably meet next: reviews due by the day after tomorrow, and the next new items. */
+export function upcomingItems(input: BuildInput): Item[] {
+  const reviews = dueItems(input.cards, input.now + 2 * DAY).slice(0, 120);
+  return [...reviews, ...pickNewItems({ ...input, mode: { type: 'smart' } }, 16)];
+}
+
 /**
  * Interleaves intros, their checks and reviews: each new item is checked one or two steps
  * after it is introduced, with reviews in between as spacing.
