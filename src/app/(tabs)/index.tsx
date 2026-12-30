@@ -4,8 +4,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { prepareSpeech } from '@/audio/speech';
 import { TRAP_ITEMS } from '@/content';
-import { overallLevel } from '@/engine/adaptive';
-import { inKanaStage } from '@/engine/blockBuilder';
+import { studyLevel } from '@/engine/blockBuilder';
 import { LEVEL_INFO } from '@/engine/levels';
 import { currentStreak, dayKey, dueCount } from '@/engine/progress';
 import { isComplete, remainingSteps } from '@/engine/session';
@@ -68,8 +67,7 @@ export default function TodayScreen() {
   const data = useProgress((s) => s.data);
   const session = useSession((s) => s.session);
 
-  const kanaStage = inKanaStage(data.ability, data.cards);
-  const level = overallLevel(data.ability, kanaStage);
+  const level = studyLevel({ ...settings, cards: data.cards, ability: data.ability });
   const due = dueCount(data.cards, now);
   const blocksToday = data.days[dayKey(now)]?.blocks ?? 0;
   const streak = currentStreak(data.days, now);
@@ -103,7 +101,7 @@ export default function TodayScreen() {
         <Card tone="primary">
           <Txt variant="title">{goalMet ? '今天的目標達成了！' : '今天的小節'}</Txt>
           <Txt color="textMuted">
-            {kanaStage ? '從五十音開始，每次學幾個假名。' : '新內容 + 到期複習，隨時可以中斷。'}
+            {level === 'kana' ? '從五十音開始，每次學幾個假名。' : '新內容 + 到期複習，隨時可以中斷。'}
           </Txt>
           <Button
             label={goalMet ? '再來一節' : '開始學習'}

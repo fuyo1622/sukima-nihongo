@@ -3,7 +3,7 @@
  * a Home Screen web app deletes its storage) or to another phone. The unfinished block is left out;
  * its answers are already in the progress.
  */
-import { dayKey, emptyProgress, type ProgressData } from '@/engine/progress';
+import { dayKey, emptyProgress, withStart, type ProgressData } from '@/engine/progress';
 
 import { useProgress } from './progress';
 import { useSession } from './session';
@@ -58,7 +58,7 @@ export function parseBackup(text: string): { backup: Backup } | { error: string 
       format: data.format,
       createdAt: typeof data.createdAt === 'number' ? data.createdAt : 0,
       settings: withDefaults(saved),
-      progress: { ...emptyProgress(), ...(p as unknown as ProgressData) },
+      progress: withStart({ ...emptyProgress(), ...(p as unknown as ProgressData) }),
     },
   };
 }

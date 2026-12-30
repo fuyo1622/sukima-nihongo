@@ -2,7 +2,7 @@ import { create } from 'zustand';
 
 import { typeOfId } from '@/content';
 import { ITEM_TYPES, type ItemType } from '@/content/types';
-import { emptyProgress, type ProgressData } from '@/engine/progress';
+import { emptyProgress, withStart, type ProgressData } from '@/engine/progress';
 import type { CardState } from '@/engine/srs';
 
 import { loadJSON, removeKey, saveJSON } from './storage';
@@ -44,7 +44,7 @@ export const useProgress = create<ProgressStore>()((set, get) => ({
     // would otherwise overwrite them.
     if (!meta && !shards.some(Boolean)) return;
     const cards: Record<string, CardState> = Object.assign({}, ...shards.filter(Boolean));
-    set({ data: { ...emptyProgress(), ...meta, cards } });
+    set({ data: withStart({ ...emptyProgress(), ...meta, cards }) });
   },
   commit: (next) => {
     const prev = get().data;

@@ -3,8 +3,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { ITEM_COUNTS } from '@/content';
 import { LEVELS, type ItemType, type Level } from '@/content/types';
-import { overallLevel } from '@/engine/adaptive';
-import { inKanaStage } from '@/engine/blockBuilder';
+import { EASY_BLOCKS_TO_SKIP, skippedItems, studyLevel } from '@/engine/blockBuilder';
 import { LEVEL_INFO } from '@/engine/levels';
 import { levelProgress } from '@/engine/progress';
 import { beginBlock } from '@/features/beginBlock';
@@ -23,7 +22,9 @@ export default function CourseScreen() {
   const update = useSettings((s) => s.update);
   const data = useProgress((s) => s.data);
   const progress = levelProgress(data.cards);
-  const current = overallLevel(data.ability, inKanaStage(data.ability, data.cards));
+  const study = { ...settings, cards: data.cards, ability: data.ability };
+  const current = studyLevel(study);
+  const skipped = skippedItems(study);
   const trapTotal = LEVELS.reduce((sum, l) => sum + ITEM_COUNTS[l].trap, 0);
   const trapLearned = LEVELS.reduce((sum, l) => sum + progress[l].byType.trap.learned, 0);
   const inflectionTotal = LEVELS.reduce((sum, l) => sum + ITEM_COUNTS[l].inflection, 0);
@@ -43,7 +44,7 @@ export default function CourseScreen() {
         />
         {settings.difficultyMode === 'auto' ? (
           <Txt variant="caption" color="textMuted">
-            目前推估程度：{LEVEL_INFO[current].label}。系統會依你的答題正確率、速度和「太簡單／太難」的回饋，自動挑選適合的新內容；太簡單的內容會自動跳過。
+            目前學到：{LEVEL_INFO[current].label}。這一級的單字、漢字、文法和變化全部學完，才會進到下一級。上完一節可以回饋「太簡單／太難」來調整份量，連續 {EASY_BLOCKS_TO_SKIP} 次太簡單會跳過一些內容。
           </Txt>
         ) : (
           <>
@@ -62,10 +63,11 @@ export default function CourseScreen() {
       {LEVELS.map((level) => {
         const row = progress[level];
         const info = LEVEL_INFO[level];
-        const isCurrent = settings.difficultyMode === 'auto' ? level === current : level === settings.manualLevel;
+        const isCurrent = level === current;
         const parts = (Object.keys(TYPE_LABEL) as ItemType[])
           .filter((t) => row.byType[t].total > 0)
           .map((t) => `${TYPE_LABEL[t]} ${row.byType[t].learned}/${row.byType[t].total}`);
+        const skippedHere = skipped.filter((item) => item.level === level).length;
         return (
           <Card key={level} tone={isCurrent ? 'primary' : 'default'}>
             <View style={styles.levelHeader}>
@@ -86,6 +88,7 @@ export default function CourseScreen() {
             <Txt variant="caption" color="textMuted">
               {parts.join(' · ')}
               {row.mastered > 0 ? ` · 熟練 ${row.mastered}` : ''}
+              {skippedHere > 0 ? ` · 已跳過 ${skippedHere}` : ''}
             </Txt>
             <Button
               variant={isCurrent ? 'primary' : 'secondary'}
@@ -108,7 +111,7 @@ export default function CourseScreen() {
           <View style={{ flex: 1 }}>
             <Txt variant="heading">動詞・形容詞變化</Txt>
             <Txt variant="caption" color="textMuted">
-              文法懂了，卻卡在て形、ない形、可能形？從動詞分類開始，一種變化一種變化練熟。
+              文法懂了，卻卡在て形、ない形、可能形？從動詞分類開始，每節最多教一種新變化，練熟了再學下一種。
             </Txt>
           </View>
         </View>

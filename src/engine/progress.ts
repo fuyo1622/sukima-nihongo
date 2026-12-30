@@ -1,8 +1,9 @@
 import { ALL_ITEMS, getItem, skillOf } from '../content';
-import { ITEM_TYPES, LEVELS, type Item, type ItemType, type Level, type Skill } from '../content/types';
-import { applyFeedback, DEFAULT_ABILITY, updateAbility, type Ability, type BlockFeedback } from './adaptive';
+import { ITEM_TYPES, LEVELS, type Item, type ItemType, type Level } from '../content/types';
+import { applyFeedback, DEFAULT_ABILITY, KANA_DONE, NOTHING_SKIPPED, startFor, updateAbility, type Ability, type BlockFeedback } from './adaptive';
+import { skipOnFeedback, type Study } from './blockBuilder';
 import { SLOW_MS, type Step } from './exercises';
-import type { Answer } from './session';
+import { introducedItems, summarize, type Answer, type Session } from './session';
 import { gradeFor, isDue, isMastered, isSlow, retrievability, reviewCard, State, type CardState } from './srs';
 
 export interface DayStat {
@@ -25,6 +26,31 @@ export interface ProgressData {
 
 export function emptyProgress(ability: Ability = DEFAULT_ABILITY): ProgressData {
   return { v: 1, cards: {}, ability, days: {}, placementDone: false };
+}
+
+/** A level holding at least this share of what was learned is where the learner has been studying. */
+const STUDIED_SHARE = 0.15;
+
+/**
+ * Progress saved before `ability.start` existed: works out where the learner started from what they have
+ * learned, so whatever was left behind on that level is taught before the next one goes on.
+ */
+export function withStart(p: ProgressData): ProgressData {
+  const ability = { ...NOTHING_SKIPPED, ...p.ability };
+  if (typeof ability.start === 'number') return { ...p, ability };
+  const { theta } = ability;
+  const learned = ALL_ITEMS.filter((i) => p.cards[i.id] && (i.type === 'vocab' || i.type === 'kanji' || i.type === 'grammar'));
+  let start: number;
+  if (theta.kana < KANA_DONE) {
+    start = 0;
+  } else if (learned.length === 0) {
+    start = startFor(Math.max(KANA_DONE, Math.min(theta.vocab, theta.kanji, theta.grammar)));
+  } else {
+    const at = (level: Level) => learned.filter((i) => i.level === level);
+    const level = LEVELS.find((l) => at(l).length >= learned.length * STUDIED_SHARE)!;
+    start = Math.min(...at(level).map((i) => i.d));
+  }
+  return { ...p, ability: { ...ability, start } };
 }
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -76,8 +102,19 @@ export function completeBlock(p: ProgressData, now: number): ProgressData {
   return { ...p, days: addDay(p.days, dayKey(now), { blocks: 1 }) };
 }
 
-export function giveFeedback(p: ProgressData, skills: readonly Skill[], feedback: BlockFeedback): ProgressData {
-  return { ...p, ability: applyFeedback(p.ability, skills, feedback) };
+/** 太簡單 / 剛剛好 / 太難 for a finished block: adjusts the pace, and may skip easy content or bring it back. */
+export function giveFeedback(
+  p: ProgressData,
+  session: Session,
+  feedback: BlockFeedback,
+  settings: Omit<Study, 'cards' | 'ability'>,
+): { progress: ProgressData; effect?: Session['effect'] } {
+  const ability = applyFeedback(p.ability, summarize(session).skills, feedback);
+  const study = { ...settings, cards: p.cards, ability };
+  const result = session.mode.type === 'smart' ? skipOnFeedback(study, introducedItems(session), feedback) : null;
+  if (!result) return { progress: { ...p, ability } };
+  const { ability: adjusted, ...effect } = result;
+  return { progress: { ...p, ability: adjusted }, effect };
 }
 
 function previousDay(ts: number): number {

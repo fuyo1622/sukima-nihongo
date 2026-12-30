@@ -1,5 +1,6 @@
-import { ALL_ITEMS, getItem } from '../../content';
-import { abilityForLevel, applyFeedback, DEFAULT_ABILITY, overallLevel, updateAbility } from '../adaptive';
+import { ALL_ITEMS, getItem, ITEMS_BY_TYPE } from '../../content';
+import type { Level } from '../../content/types';
+import { abilityForLevel, abilityFromTheta, applyFeedback, DEFAULT_ABILITY, updateAbility, type Ability } from '../adaptive';
 import { makeStep } from '../exercises';
 import {
   applyAnswer,
@@ -8,12 +9,16 @@ import {
   currentStreak,
   dayKey,
   emptyProgress,
+  giveFeedback,
   levelProgress,
   weakItems,
+  withStart,
   type DayStat,
+  type ProgressData,
 } from '../progress';
 import { mulberry32 } from '../random';
-import { gradeFor, Rating, State } from '../srs';
+import { answerStep, createSession, type Session } from '../session';
+import { gradeFor, Rating, reviewCard, State } from '../srs';
 
 const NOW = new Date(2026, 8, 24, 8, 0).getTime();
 const HOUR = 3_600_000;
@@ -121,10 +126,105 @@ describe('adaptive ability', () => {
     expect(easy.theta.kanji).toBe(a.theta.kanji);
   });
 
-  it('reports the overall level', () => {
-    expect(overallLevel(DEFAULT_ABILITY, true)).toBe('kana');
-    expect(overallLevel(abilityForLevel('N3'), false)).toBe('N3');
-    expect(overallLevel(abilityForLevel('N1'), false)).toBe('N1');
+  it('starts at the beginning of a stated level, and never below the level the test found', () => {
+    expect(DEFAULT_ABILITY.start).toBe(0);
+    expect(abilityForLevel('N5').start).toBe(150);
+    expect(abilityForLevel('N1').start).toBe(800);
+    expect(abilityFromTheta(400).start).toBe(350);
+    expect(abilityFromTheta(340).start).toBe(220);
+    expect(abilityFromTheta(100).start).toBe(0);
+  });
+
+  it('moves the start down, for good, when the learner keeps missing the questions of a level', () => {
+    const answers = (a: Ability, n: number, score: number) => {
+      for (let i = 0; i < n; i++) a = updateAbility(a, 'vocab', 360, score);
+      return a;
+    };
+    const start = abilityForLevel('N4');
+    expect(answers(start, 5, 0).start).toBe(350); // a bad first block proves nothing yet
+    const low = answers(start, 12, 0);
+    expect(low.start).toBeLessThan(350);
+    expect(low.start).toBeGreaterThanOrEqual(150);
+    expect(answers(low, 60, 1).start).toBe(low.start);
+    expect(answers(abilityForLevel('N5'), 60, 0).start).toBe(150); // never back to the kana
+    expect(answers(DEFAULT_ABILITY, 60, 0).start).toBe(0);
+  });
+});
+
+describe('end-of-block feedback', () => {
+  const settings = {
+    difficultyMode: 'auto' as const,
+    manualLevel: 'N5' as const,
+    focus: { vocab: true, kanji: true, grammar: true, inflection: true },
+  };
+  const finished = (mode: Session['mode']) =>
+    answerStep(createSession('s', mode, [check], NOW), check.id, { choice: 0, correct: true, ms: 1000, at: NOW });
+
+  it('counts smart blocks that were too easy, and skips at the third', () => {
+    let p = emptyProgress(abilityForLevel('N5'));
+    const effects = [1, 2, 3].map(() => {
+      const { progress, effect } = giveFeedback(p, finished({ type: 'smart' }), 'easy', settings);
+      p = progress;
+      return effect!;
+    });
+    expect(effects.map((e) => e.easyStreak)).toEqual([1, 2, 3]);
+    expect(effects.map((e) => e.skipped > 0)).toEqual([false, false, true]);
+    expect(effects[2].level).toBe('N5');
+    expect(p.ability.pace).toBeGreaterThan(1);
+  });
+
+  it('only changes the pace for other kinds of blocks', () => {
+    const start = { ...emptyProgress({ ...abilityForLevel('N5'), easyStreak: 2 }) };
+    for (const mode of [{ type: 'review' }, { type: 'level', level: 'N3' }, { type: 'itemType', itemType: 'trap' }] as const) {
+      const { progress, effect } = giveFeedback(start, finished(mode), 'easy', settings);
+      expect(effect).toBeUndefined();
+      expect(progress.ability).toMatchObject({ easyStreak: 2, skipped: start.ability.skipped });
+      expect(progress.ability.pace).toBeGreaterThan(start.ability.pace);
+    }
+  });
+});
+
+describe('withStart (progress saved before the start was)', () => {
+  const card = reviewCard(undefined, Rating.Good, NOW);
+  const saved = (ids: readonly { id: string }[], ability: Ability): ProgressData => {
+    const { start: _start, skipped: _skipped, easyStreak: _streak, ...old } = ability;
+    return { ...emptyProgress(old as Ability), cards: Object.fromEntries(ids.map((i) => [i.id, card])) };
+  };
+  const startOf = (p: ProgressData) => withStart(p).ability.start;
+  const of = (type: 'vocab' | 'grammar' | 'kanji', level: Level) => ITEMS_BY_TYPE[type].filter((i) => i.level === level);
+
+  it('goes back to N5 for a learner whose grammar ran ahead into N4', () => {
+    const learned = [...of('vocab', 'N5').slice(0, 100), ...of('grammar', 'N5'), ...of('grammar', 'N4').slice(0, 20)];
+    expect(startOf(saved(learned, abilityFromTheta(480)))).toBe(of('vocab', 'N5')[0].d);
+  });
+
+  it('leaves an N3 learner on N3 after a look at a few N5 words', () => {
+    const learned = [...of('vocab', 'N3').slice(0, 80), ...of('vocab', 'N5').slice(0, 5)];
+    expect(startOf(saved(learned, abilityForLevel('N3')))).toBe(of('vocab', 'N3')[0].d);
+  });
+
+  it('uses the stated level when nothing has been learned, and the kana for a beginner', () => {
+    for (const level of ['kana', 'N5', 'N4', 'N2'] as const) {
+      expect(startOf(saved([], abilityForLevel(level)))).toBe(abilityForLevel(level).start);
+    }
+    expect(startOf(saved(ITEMS_BY_TYPE.kana.slice(0, 50), DEFAULT_ABILITY))).toBe(0);
+  });
+
+  it('does not send anyone back to the kana who had moved on to words', () => {
+    const past = { ...DEFAULT_ABILITY, theta: { ...DEFAULT_ABILITY.theta, kana: 160 } };
+    expect(startOf(saved([...ITEMS_BY_TYPE.kana.slice(0, 140), ...of('vocab', 'N5').slice(0, 30)], past))).toBe(of('vocab', 'N5')[0].d);
+    expect(startOf(saved(ITEMS_BY_TYPE.kana.slice(0, 140), past))).toBe(150);
+  });
+
+  it('has nothing skipped yet', () => {
+    expect(withStart(saved([], abilityForLevel('N4'))).ability).toEqual(abilityForLevel('N4'));
+  });
+
+  it('keeps a start that is already there', () => {
+    const p = emptyProgress({ ...abilityForLevel('N3'), skipped: { vocab: 560, kanji: 0, grammar: 0 }, easyStreak: 2 });
+    expect(withStart(p)).toEqual(p);
+    const { skipped: _skipped, easyStreak: _streak, ...older } = p.ability;
+    expect(withStart({ ...p, ability: older as Ability }).ability).toEqual(abilityForLevel('N3'));
   });
 });
 

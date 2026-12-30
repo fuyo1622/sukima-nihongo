@@ -117,6 +117,7 @@ export default function MeScreen() {
         <Divider />
         <SwitchRow
           label="學動詞・形容詞變化"
+          detail="每節最多教一種新變化"
           value={settings.focus.inflection}
           onValueChange={(inflection) => update({ focus: { ...settings.focus, inflection } })}
         />

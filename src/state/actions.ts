@@ -13,7 +13,6 @@ import {
   answerStep,
   createSession,
   currentStep,
-  summarize,
   testedOut,
   testOut,
   type Session,
@@ -108,9 +107,10 @@ function goNext(session: Session, now: number): void {
 export function sendBlockFeedback(feedback: BlockFeedback): void {
   const session = useSession.getState().session;
   if (!session || session.feedback) return;
-  useSession.getState().set({ ...session, feedback });
-  const progress = useProgress.getState();
-  progress.commit(giveFeedback(progress.data, summarize(session).skills, feedback));
+  const store = useProgress.getState();
+  const { progress, effect } = giveFeedback(store.data, session, feedback, useSettings.getState().settings);
+  useSession.getState().set({ ...session, feedback, effect });
+  store.commit(progress);
 }
 
 export function closeSession(): void {

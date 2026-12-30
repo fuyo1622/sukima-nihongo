@@ -2,6 +2,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { ITEMS_BY_TYPE } from '@/content';
+import { abilityForLevel } from '@/engine/adaptive';
+import { LEVEL_BANDS } from '@/engine/levels';
 import { emptyProgress } from '@/engine/progress';
 import { newCard } from '@/engine/srs';
 
@@ -59,6 +61,24 @@ describe('progress across app versions', () => {
     await AsyncStorage.removeItem('sukima:progress:meta:v1');
     await restart();
     expect(useProgress.getState().data.cards).toEqual(cards);
+  });
+
+  it('works out where the learner started for progress saved before that was kept', async () => {
+    await study();
+    const key = 'sukima:progress:meta:v1';
+    const meta = JSON.parse((await AsyncStorage.getItem(key))!);
+    const { start: _start, skipped: _skipped, easyStreak: _streak, ...ability } = abilityForLevel('N4');
+    await AsyncStorage.setItem(key, JSON.stringify({ ...meta, ability }));
+    await restart();
+    // The first word, kanji and grammar point of N5 are learned, so N5 is where the learner began.
+    const start = LEVEL_BANDS.N5[0];
+    expect(useProgress.getState().data.ability.start).toBeGreaterThanOrEqual(start);
+    expect(useProgress.getState().data.ability.start).toBeLessThan(start + 10);
+
+    const backup = createBackup(NOW);
+    const parsed = parseBackup(JSON.stringify({ ...backup, progress: { ...backup.progress, ability } }));
+    if ('error' in parsed) throw new Error(parsed.error);
+    expect(parsed.backup.progress).toEqual(backup.progress);
   });
 
   it('sets an unreadable save aside instead of letting the next save destroy it', async () => {

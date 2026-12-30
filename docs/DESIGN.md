@@ -107,8 +107,8 @@ many kanji words (学生, 電話, 野菜…) are familiar in meaning, so they ca
 | 複習 (review) | Today / 複習 tab | Due items; if none are due, the weakest items early (提前練習弱項) |
 | 程度 (level) | 課程 → 學 N3 | New items and reviews from one level |
 | 漢字陷阱 (traps) | Today / 課程 | The false-friend module only |
-| 動詞・形容詞變化 | 課程 → 練習, 變化表 → 從頭開始學 | Conjugation lessons in order, with their reviews |
-| One form (e.g. て形) | 變化表 → 練習「て形」 | That form's lessons, then the block filled with **drills**: more words and sentences on the same form. Drills are practice only: they count in the accuracy but not in the schedule |
+| 動詞・形容詞變化 | 課程 → 練習, 變化表 → 從頭開始學 | The next conjugation lesson (one per block), reviews, then drills |
+| One form (e.g. て形) | 變化表 → 練習「て形」 | The form's next lesson (one per block), its reviews, then **drills**: more words and sentences on the lessons in the block, none twice. Drills are practice only: they count in the accuracy but not in the schedule. 「我已經會了」 plus a right answer drops a lesson's drills |
 | 五十音 (kana stage) | automatic | Complete beginners get hiragana first, then katakana mixed with easy words |
 
 ### 3.3 Interruption and resume
@@ -263,6 +263,8 @@ A wrong grammar answer often isn't about the grammar: the learner knows 〜て�
   the engine's.
 * **Forms before the grammar that uses them.** Each grammar point lists the forms it is built on. When one
   comes up and a lesson on its form hasn't been seen, that lesson is taught first (§6.3).
+* **Small doses.** Conjugation is the hardest part, so a block of any length or kind explains at most one new
+  form (§6.3).
 * **Look it up where it hurts.** Grammar cards and answers show the 接續 line and link to 變化表
   (「て形怎麼變？」). Opened from a card the table is read-only, so the unfinished block is kept.
 
@@ -318,15 +320,40 @@ weight   = 1 first check · 1.5 tested out · 0.5 review
 
 ### 6.3 Choosing new items
 
-New items are taken **easiest first**, but never below **θ − 120**. Learners who keep scoring well push θ
-up and skip material that is too easy for them. Learners who struggle keep θ near their frontier and
-progress one item at a time, and nothing is skipped.
+**One level after the other.** New items in a smart block come from one level only: the first one, counted from
+where the learner started, with anything left to introduce (`studyLevel`). N4 opens when all of N5 has been
+introduced: words, kanji, grammar, conjugation and false friends, except what is switched off in 我的. The same
+goes for the kana before N5 (easy words mix in once the basic hiragana are done).
 
-**Conjugation** lessons have no such floor and go in order for everyone, because later forms build on earlier
-ones; 「我已經會了」 clears a known one in two taps. In smart and level blocks a grammar point waits until the
-lessons on its forms have been seen (in a level block or with a chosen level, only lessons of that level). They
-take their share from grammar, so vocabulary and kanji keep their pace. Conjugation answers never change
-**θ**: they would otherwise pull the grammar level down for a reason that isn't grammar.
+* **The start** (`ability.start`, an item difficulty) is the beginning of the stated level, or what the placement
+  test found. Easier items count as known and are never introduced. If θ falls below it after ten or more answers,
+  the start moves down for good and the basics in between are taught first. For progress saved before it existed,
+  it is read from what was learned (`withStart`).
+* **Order within the level**: easiest first. Good answers alone never skip anything.
+* **Skipping is the learner's call.** After the third smart block in a row called 「太簡單」, and after every further
+  one, the next 30 points of difficulty are skipped (about 100 words) for each kind of content that block introduced
+  (`skipOnFeedback`). 「剛剛好」 and 「太難」 start the count again, and so does a new level; 「太難」, or θ falling below
+  the skipped part, also brings it back. The end-of-block card says how many times it has been and how much was
+  skipped, 課程 shows 「已跳過 N」, and 學 N5 there still teaches it. Conjugation is never skipped: if only its lessons
+  are left of a level that was partly skipped, they go along to the next one.
+* **Mix**: each type is drawn in proportion to how much of it is left, times a lead (vocabulary 1, kanji 1.3,
+  grammar 2, conjugation 2.5). All of them last until the level is nearly done, instead of grammar running out
+  months before the words.
+
+**Conjugation** lessons go in order for everyone, from N5 up, because later forms build on earlier ones;
+「我已經會了」 clears a known one in two taps. The limits:
+
+* at most **one new lesson per block**, whatever its length or kind;
+* in smart and level blocks, none while an earlier lesson is still being learned (it has to be answered right
+  again first; such a lesson is asked before other reviews);
+* in smart, level and review blocks, one question in five at most (1 / 2 / 3 for 1 / 3 / 5 minutes) while there is
+  anything else to ask; the rest stays due for the next block.
+
+A grammar point waits until the lessons on its forms have been seen (in a level block or with a chosen level, only
+lessons of that level). If those have to wait too, the next grammar point that doesn't need them takes its place.
+Simulated with 3 blocks of 3 minutes a day at 85% correct, a learner starting at N5 gets a new form about once a
+week (never two on one day), and reaches N4 after about 170 days with nothing left in N5. Conjugation answers never
+change **θ**: they would otherwise pull the grammar level down for a reason that isn't grammar.
 
 ### 6.4 Signals
 
@@ -335,20 +362,19 @@ take their share from grammar, so vocabulary and kanji keep their pace. Conjugat
 | Correct / wrong on a check or review | Elo update (above) and FSRS grade |
 | Answer speed | Slow but correct → FSRS *Hard*, score 0.7 (interruptions over 45 s excluded) |
 | 「我已經會了」 + correct check | FSRS *Easy*, 1.5× ability weight: fast skip-ahead |
-| End-of-block 「太簡單／剛剛好／太難」 | θ ± 40 for the block's skills; new-item **pace** ×1.15 / ×0.8 (0.5–1.5) |
+| End-of-block 「太簡單／剛剛好／太難」 | θ ± 40 for the block's skills; new-item **pace** +0.15 / −0.2 (0.5–1.5); 「太簡單」 three times in a row skips ahead (§6.3) |
 | Review backlog > 3 blocks | At most one new item per block |
 
 ### 6.5 Manual mode, placement and level display
 
-* **自己選程度**: new items come only from the chosen level (easiest first), moving up only when it is
-  exhausted. θ keeps updating for display.
+* **自己選程度**: new items come only from the chosen level (easiest first), moving up only when all of it has
+  been introduced.
 * **Onboarding** asks for a starting point (完全沒學過 / 會五十音 / N4 … N1 / 不確定). A stated level sets
   θ one window above the level's start, so its easiest items come first.
 * **Placement test (程度測驗)**: 14 questions, a staircase starting at θ = 300 with step sizes
   150 → 35. It drops to kana questions below θ = 150, needs no sound, and includes a 「不知道」 option. After each answer the right one is marked and
   the test waits for 下一題.
-* The **current level** (e.g. 「程度 N4（自動）」) is the average θ of vocabulary, kanji and grammar, or
-  入門 while the learner is still on kana.
+* The **current level** (e.g. 「程度 N4（自動）」) is the level new items come from (§6.3).
 
 ### 6.6 Spaced repetition
 

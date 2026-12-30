@@ -1,7 +1,7 @@
 import { getItem, skillOf } from '../content';
-import type { Skill } from '../content/types';
+import type { Item, Skill } from '../content/types';
 import type { BlockFeedback } from './adaptive';
-import type { BlockMode } from './blockBuilder';
+import type { BlockMode, FeedbackEffect } from './blockBuilder';
 import { reshuffled, type Step } from './exercises';
 import type { Rng } from './random';
 
@@ -22,6 +22,8 @@ export interface Session {
   retries: number;
   completedAt?: number;
   feedback?: BlockFeedback;
+  /** What the feedback did, for blocks where it can skip something. */
+  effect?: Omit<FeedbackEffect, 'ability'>;
 }
 
 export interface Answer {
@@ -87,7 +89,10 @@ export function testedOut(s: Session, itemId: string): boolean {
   return s.steps.some((step) => step.itemId === itemId && step.role === 'intro' && s.answers[step.id]?.testedOut);
 }
 
-/** Moves on; a missed quiz is asked again at the end of the block (at most MAX_RETRIES times). */
+/**
+ * Moves on; a missed quiz is asked again at the end of the block (at most MAX_RETRIES times). Extra practice on
+ * a lesson the learner has just shown to know is dropped.
+ */
 export function advance(s: Session, now: number, rng: Rng): Session {
   const step = s.steps[s.index];
   const answer = step ? s.answers[step.id] : undefined;
@@ -97,9 +102,17 @@ export function advance(s: Session, now: number, rng: Rng): Session {
     steps = [...steps, reshuffled(step, `${step.id}r`, rng)];
     retries += 1;
   }
+  if (step?.role === 'check' && answer?.correct && testedOut(s, step.itemId)) {
+    steps = steps.filter((other) => other.role !== 'drill' || other.itemId !== step.itemId);
+  }
   const index = Math.min(s.index + 1, steps.length);
   const done = index >= steps.length;
   return { ...s, steps, retries, index, updatedAt: now, completedAt: done ? (s.completedAt ?? now) : s.completedAt };
+}
+
+/** The new items of the block whose check was answered. */
+export function introducedItems(s: Session): Item[] {
+  return s.steps.filter((step) => step.role === 'check' && s.answers[step.id]).flatMap((step) => getItem(step.itemId) ?? []);
 }
 
 export interface SessionSummary {

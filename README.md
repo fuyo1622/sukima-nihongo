@@ -9,7 +9,10 @@ and Android: 1–5 minute blocks you can stop at any moment, with or without sou
   「太簡單／太難」 feedback, or pick a level yourself.
 * **Built for Chinese speakers**: 新字體↔繁體 comparison, 漢字陷阱 (false friends), kana 字源,
   reading-first checks, Taiwan-standard translations.
-* **動詞・形容詞變化**: conjugation taught form by form, before the grammar that needs it, with a lookup table.
+* **One level after the other**: N4 opens when all of N5 has been taught: words, kanji, grammar and conjugation.
+  Easy content is skipped only after 「太簡單」 three blocks in a row.
+* **動詞・形容詞變化**: conjugation in small doses (at most one new form per block), before the grammar that needs it,
+  with a lookup table.
 * **Content**: 208 kana · 2,586 words · 796 kanji · 229 grammar points · 49 verb/adjective conjugation lessons ·
   99 false friends across N5–N1.
 

@@ -27,7 +27,7 @@ const STARTS: { value: Start; title: string; detail: string }[] = [
 const FEATURES: { icon: IconName; text: string }[] = [
   { icon: 'timer', text: '1～5 分鐘一小節，隨時中斷、隨時繼續' },
   { icon: 'headphones', text: '戴耳機時聽、在捷運上靜音看，都能學' },
-  { icon: 'chart', text: '從五十音到 N1，難度依表現自動調整' },
+  { icon: 'chart', text: '從五十音到 N1，一級學完再進下一級' },
   { icon: 'book', text: '為中文母語者設計：漢字陷阱、新字體與繁體對照' },
 ];
 

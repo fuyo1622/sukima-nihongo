@@ -3,6 +3,8 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { prepareSpeech } from '@/audio/speech';
 import type { BlockFeedback } from '@/engine/adaptive';
+import { EASY_BLOCKS_TO_SKIP } from '@/engine/blockBuilder';
+import { LEVEL_INFO } from '@/engine/levels';
 import { currentStreak, dayKey } from '@/engine/progress';
 import { summarize, type Session } from '@/engine/session';
 import { notify } from '@/lib/confirm';
@@ -32,6 +34,28 @@ function Stat({ value, label }: { value: string; label: string }) {
       </Txt>
     </View>
   );
+}
+
+function feedbackReply({ feedback, effect }: Session): string {
+  switch (feedback) {
+    case 'easy':
+      if (effect && effect.skipped > 0) {
+        const level = LEVEL_INFO[effect.level].label;
+        const then = effect.next === effect.level ? '' : `接下來是 ${LEVEL_INFO[effect.next].label}。`;
+        return `連續 ${effect.easyStreak} 次太簡單，已跳過 ${effect.skipped} 個比較簡單的項目。${then}想補學的話，到「課程」按「學 ${level}」。`;
+      }
+      return effect && effect.easyStreak > 0 && effect.easyStreak < EASY_BLOCKS_TO_SKIP
+        ? `收到！接下來每節會多學一點新內容。連續 ${EASY_BLOCKS_TO_SKIP} 次太簡單就會跳過一些內容，目前 ${effect.easyStreak} 次。`
+        : '收到！接下來每節會多學一點新內容。';
+    case 'hard':
+      return effect && effect.skipped < 0
+        ? `收到！接下來會放慢腳步，並補回之前跳過的 ${-effect.skipped} 個項目。`
+        : '收到！接下來會放慢腳步，多一點複習。';
+    case 'ok':
+      return '好的，維持目前的步調。';
+    default:
+      return '你的回饋會用來調整每節新內容的份量。';
+  }
 }
 
 export function BlockComplete({ session, onHome }: { session: Session; onHome: () => void }) {
@@ -95,13 +119,7 @@ export function BlockComplete({ session, onHome }: { session: Session; onHome: (
             onChange={(v) => v !== 'none' && sendBlockFeedback(v)}
           />
           <Txt variant="caption" color="textMuted">
-            {session.feedback === 'easy'
-              ? '收到！接下來會出現更進階的內容。'
-              : session.feedback === 'hard'
-                ? '收到！接下來會放慢腳步，多一點複習。'
-                : session.feedback === 'ok'
-                  ? '好的，維持目前的步調。'
-                  : '你的回饋會用來自動調整難度。'}
+            {feedbackReply(session)}
           </Txt>
         </Card>
       </ScrollView>

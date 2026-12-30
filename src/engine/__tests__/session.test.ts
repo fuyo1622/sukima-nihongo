@@ -1,5 +1,6 @@
 import { abilityForLevel } from '../adaptive';
-import { buildBlock } from '../blockBuilder';
+import { buildBlock, type BuildInput } from '../blockBuilder';
+import type { Step } from '../exercises';
 import { mulberry32 } from '../random';
 import {
   advance,
@@ -16,8 +17,8 @@ import {
 
 const NOW = new Date(2026, 8, 24, 8, 0).getTime();
 
-function newSession(): Session {
-  const steps = buildBlock({
+function blockOf(overrides: Partial<BuildInput> = {}): Step[] {
+  return buildBlock({
     mode: { type: 'smart' },
     size: 10,
     now: NOW,
@@ -28,8 +29,12 @@ function newSession(): Session {
     manualLevel: 'N5',
     focus: { vocab: true, kanji: true, grammar: true, inflection: true },
     rng: mulberry32(3),
+    ...overrides,
   });
-  return createSession('test', { type: 'smart' }, steps, NOW);
+}
+
+function newSession(): Session {
+  return createSession('test', { type: 'smart' }, blockOf(), NOW);
 }
 
 /** Answers the current step (correctly unless `wrong`) and moves on. */
@@ -54,24 +59,13 @@ describe('session', () => {
   });
 
   it('counts practice drills in the accuracy, and re-asks the missed ones', () => {
-    const steps = buildBlock({
-      mode: { type: 'form', form: 'adj.te' },
-      size: 10,
-      now: NOW,
-      cards: {},
-      ability: abilityForLevel('N5'),
-      sound: false,
-      difficultyMode: 'auto',
-      manualLevel: 'N5',
-      focus: { vocab: true, kanji: true, grammar: true, inflection: true },
-      rng: mulberry32(3),
-    });
+    const steps = blockOf({ mode: { type: 'form', form: 'adj.te' } });
     const drills = steps.filter((st) => st.role === 'drill').length;
-    expect(drills).toBe(6);
+    expect(drills).toBe(8);
     let s = createSession('drill', { type: 'form', form: 'adj.te' }, steps, NOW);
     while (!isComplete(s)) s = play(s, currentStep(s)!.id === 'd0');
     expect(s.steps[s.steps.length - 1]).toMatchObject({ id: 'd0r', role: 'retry' });
-    expect(summarize(s)).toMatchObject({ quizzes: 2 + drills, correct: 1 + drills, newItems: 2, reviews: 0, skills: [] });
+    expect(summarize(s)).toMatchObject({ quizzes: 1 + drills, correct: drills, newItems: 1, reviews: 0, skills: [] });
   });
 
   it('re-asks missed questions at the end, at most MAX_RETRIES times', () => {
@@ -110,5 +104,15 @@ describe('session', () => {
     expect(next.answers[intro.id].testedOut).toBe(true);
     expect(next.steps[introIndex + 1]).toMatchObject({ itemId: intro.itemId, role: 'check' });
     expect(next.steps).toHaveLength(s.steps.length);
+  });
+
+  it('drops the extra practice on a conjugation lesson the learner already knows', () => {
+    const mode = { type: 'form', form: 'verb.te' } as const;
+    const block = () => createSession('known', mode, blockOf({ mode }), NOW);
+    expect(block().steps.filter((st) => st.role === 'drill')).toHaveLength(8);
+    const claimed = advance(testOut(block(), block().steps[0].id, NOW), NOW, mulberry32(5));
+    expect(isComplete(play(claimed))).toBe(true);
+    // Claimed but wrong: the practice stays.
+    expect(play(claimed, true).steps.filter((st) => st.role === 'drill')).toHaveLength(8);
   });
 });
